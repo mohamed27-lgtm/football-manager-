@@ -45,6 +45,7 @@ void main() {
   analysisTests();
   offerTests();
   qualTests();
+  ratingTests();
   awardTests();
 
   test('الودية: 3 فقط قبل أول مباراة، لا تدخل الترتيب، وترفع التأقلم', () {
@@ -738,5 +739,48 @@ void qualTests() {
     final q = nat.qualifiers(['uefa'], groups.length);
     expect(q.length, groups.length);
     expect(q.toSet(), {for (final g in groups) nat.sortedGroup(g).first});
+  });
+}
+
+void ratingTests() {
+  test('توزيع التقييمات (أسلوب Sofascore): متوسط معقول ونطاق 3–10', () {
+    final r = Random(11);
+    final ts = [for (var i = 0; i < 12; i++) createTeam(r, i, 'ن${i + 1}', 2 + i % 5)];
+    final all = <double>[], gk = <double>[], df = <double>[], md = <double>[], at = <double>[], motm = <double>[];
+    for (var i = 0; i < 300; i++) {
+      final a = ts[r.nextInt(12)], b = ts[r.nextInt(12)];
+      if (a == b) continue;
+      final m = MatchSim(a, b, random: r)..simulateAll();
+      var best = 0.0;
+      for (final s in [m.home, m.away]) {
+        s.ratings.forEach((p, v) {
+          expect(v, inInclusiveRange(3.0, 10.0));
+          if (s.minutesOf(p) < 80) return;
+          all.add(v);
+          switch (p.pos) {
+            case Pos.gk:
+              gk.add(v);
+            case Pos.def:
+              df.add(v);
+            case Pos.mid:
+              md.add(v);
+            case Pos.att:
+              at.add(v);
+          }
+          if (v > best) best = v;
+        });
+      }
+      motm.add(best);
+    }
+    double mean(List<double> l) => l.reduce((a, b) => a + b) / l.length;
+    double sd(List<double> l) {
+      final m = mean(l);
+      return sqrt(l.fold<double>(0, (a, b) => a + (b - m) * (b - m)) / l.length);
+    }
+    all.sort();
+    // ignore: avoid_print
+    print('RATINGS mean=${mean(all).toStringAsFixed(2)} sd=${sd(all).toStringAsFixed(2)} p5=${all[all.length ~/ 20]} p95=${all[all.length * 19 ~/ 20]} '
+        'gk=${mean(gk).toStringAsFixed(2)} def=${mean(df).toStringAsFixed(2)} mid=${mean(md).toStringAsFixed(2)} att=${mean(at).toStringAsFixed(2)} motm=${mean(motm).toStringAsFixed(2)} n=${all.length}');
+    expect(mean(all), inInclusiveRange(6.2, 7.2));
   });
 }

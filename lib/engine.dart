@@ -26,6 +26,9 @@ class Slot {
 }
 
 /// إحصاءات أداء لاعب في المباراة (تُبنى منها التقييمات)
+/// معايرة التقييمات (أسلوب Sofascore): القاعدة والتكبير
+const kRateBase = 6.4, kRateScale = 0.9;
+
 class PerfStat {
   int passes = 0, passOk = 0, keyPasses = 0, shots = 0, onTarget = 0, tackles = 0, saves = 0;
 }
@@ -39,6 +42,10 @@ class Side {
   final Map<int, int> yellowCount = {};
   final Map<Player, double> ratings = {};
   final Map<Player, PerfStat> perf = {};
+
+  /// دقيقة الدخول والخروج لحساب دقائق اللعب (للمشاركين الأساسيين الدخول 0)
+  final Map<Player, int> enterMin = {}, leaveMin = {};
+  int minutesOf(Player p) => ((leaveMin[p] ?? 90) - (enterMin[p] ?? 0)).clamp(0, 90).toInt();
   PerfStat ps(Player p) => perf.putIfAbsent(p, PerfStat.new);
   int goals = 0, shots = 0, onTarget = 0, poss = 0, subsLeft = 5, fouls = 0, corners = 0;
   int passes = 0, passOk = 0, offsides = 0, bigChances = 0, bigMissed = 0;
@@ -81,6 +88,7 @@ class Side {
       sl.p.apps++;
       if (isUser && sl.p.promise == 1) sl.p.promStarts++;
       ratings[sl.p] = 6.0;
+      enterMin[sl.p] = 0;
     }
   }
 
@@ -444,6 +452,13 @@ class MatchSim {
         if (o.goals == 0 && back) s.bump(sl.p, 0.5);
         if (o.goals >= 3 && back) s.bump(sl.p, -0.4);
       }
+      // أسلوب Sofascore: تقييمات بين 3 و10 بمتوسط نحو 6.7، ومن لعب دقائق قليلة تقترب تقييماته من المتوسط
+      for (final p in s.ratings.keys.toList()) {
+        final k = (s.minutesOf(p) / 90).clamp(0.15, 1.0).toDouble();
+        final raw = s.ratings[p]!;
+        final shaped = kRateBase + (raw - 6.0) * kRateScale * (0.35 + 0.65 * k);
+        s.ratings[p] = ((shaped.clamp(3.0, 10.0)) * 10).round() / 10;
+      }
       s.ratings.forEach((p, r) {
         p.ratingSum += r;
         p.rated++;
@@ -780,6 +795,8 @@ class MatchSim {
       s.lastSubKey = key;
     }
     s.out.add(sl.p);
+    s.leaveMin[sl.p] = minute;
+    s.enterMin[inP] = minute;
     s.subLog.add((minute: minute, out: sl.p, inn: inP));
     _log('sub', '🔄 يدخل ${inP.name} بدلاً من ${sl.p.name}', s.isHome);
     sl.p = inP;

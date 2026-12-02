@@ -160,7 +160,20 @@ class LastMatch {
 
     final rt = <Map<String, dynamic>>[];
     for (final side in [s.home, s.away]) {
-      side.ratings.forEach((p, r) => rt.add({'id': p.id, 'n': p.name, 'r': (r * 10).round() / 10, 'h': side.isHome, 'p': p.pos.index}));
+      side.ratings.forEach((p, r) {
+        final st = side.perf[p];
+        rt.add({
+          'id': p.id,
+          'n': p.name,
+          'r': (r * 10).round() / 10,
+          'h': side.isHome,
+          'p': p.pos.index,
+          'mn': side.minutesOf(p),
+          if (st != null) 'st': [st.passes, st.passOk, st.keyPasses, st.shots, st.onTarget, st.tackles, st.saves],
+          'sub': side.enterMin[p] != null && side.enterMin[p]! > 0,
+          'off': side.leaveMin[p] != null,
+        });
+      });
     }
     rt.sort((a, b) => (b['r'] as num).compareTo(a['r'] as num));
     Map<String, dynamic>? mom;
