@@ -1,5 +1,12 @@
 // ملف مُولَّد: ترجمات النصوص (العربية → English / Français / Español)
 const Map<String, List<String>> kTr = {
+  "اضغط على أي لاعب لعرض إحصاءاته • النجمة لأفضل لاعب": ["Tap any player for stats • star marks the best player", "Touchez un joueur pour ses stats • l'étoile marque le meilleur", "Toca un jugador para ver sus estadísticas • la estrella marca al mejor"],
+  "الدقائق": ["Minutes", "Minutes", "Minutos"],
+  "التمريرات الحاسمة": ["Assists", "Passes décisives", "Asistencias"],
+  "التمريرات الناجحة": ["Completed passes", "Passes réussies", "Pases completados"],
+  "تمريرات مفتاحية": ["Key passes", "Passes clés", "Pases clave"],
+  "تدخلات ناجحة": ["Successful tackles", "Tacles réussis", "Entradas exitosas"],
+  "تصديات": ["Saves", "Arrêts", "Paradas"],
   "تصفيات المنتخبات": ["National team qualifiers", "Qualifications des sélections", "Clasificatorias de selecciones"],
   "تصفيات المنتخبات (المجموعات)": ["National qualifiers (groups)", "Qualifications (groupes)", "Clasificatorias (grupos)"],
   "تبدأ قرعة التصفيات مع أول نافذة دولية في سبتمبر.": ["The qualifiers draw happens with the first international window in September.", "Le tirage a lieu avec la première fenêtre internationale en septembre.", "El sorteo se realiza con la primera ventana internacional de septiembre."],

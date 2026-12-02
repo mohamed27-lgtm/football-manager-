@@ -371,9 +371,69 @@ class _MatchSummaryScreenState extends State<MatchSummaryScreen> {
     ]);
   }
 
+  /// ألوان التقييم بأسلوب Sofascore
+  static Color rateColor(num r) => r >= 9.0
+      ? const Color(0xFF2F7BE6)
+      : r >= 8.0
+          ? const Color(0xFF1FA58A)
+          : r >= 7.0
+              ? const Color(0xFF8BC34A)
+              : r >= 6.0
+                  ? const Color(0xFFFFA726)
+                  : const Color(0xFFE5533D);
+
+  void _playerSheet(Map<String, dynamic> r) {
+    final st = (r['st'] as List?)?.cast<num>();
+    final name = r['n'] as String;
+    final goals = m.events.where((e) => e['t'] == 'goal' && e['a'] == name).length;
+    final assists = m.events.where((e) => e['t'] == 'goal' && e['b'] == name).length;
+    Widget kv(String k, String v) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(children: [Text(k, style: const TextStyle(color: kMuted)), const Spacer(), Text(v, style: const TextStyle(fontWeight: FontWeight.w800))]),
+        );
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: kCard,
+      showDragHandle: true,
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18))),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: rateColor(r['r'] as num), borderRadius: BorderRadius.circular(10)),
+                child: Unfilter(child: Text((r['r'] as num).toStringAsFixed(1), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17))),
+              ),
+            ]),
+            const SizedBox(height: 6),
+            kv('الدقائق', '${r['mn'] ?? 90}'),
+            if (goals > 0) kv('الأهداف', '$goals'),
+            if (assists > 0) kv('التمريرات الحاسمة', '$assists'),
+            if (st != null && st.length >= 7) ...[
+              if (st[0] > 0) kv('التمريرات الناجحة', '${st[1]}/${st[0]} (${(100 * st[1] / st[0]).round()}%)'),
+              if (st[2] > 0) kv('تمريرات مفتاحية', '${st[2]}'),
+              if (st[3] > 0) kv('التسديدات', '${st[3]} (على المرمى ${st[4]})'),
+              if (st[5] > 0) kv('تدخلات ناجحة', '${st[5]}'),
+              if (st[6] > 0) kv('تصديات', '${st[6]}'),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+
   Widget _ratingsTab() {
+    final best = m.ratings.isEmpty ? null : m.ratings.first; // مرتبة تنازلياً
     Widget list(String title, bool home) {
-      final l = m.ratings.where((r) => r['h'] == home).toList();
+      final l = m.ratings.where((r) => r['h'] == home).toList()
+        ..sort((a, b) {
+          final pa = (a['sub'] == true ? 1 : 0), pb = (b['sub'] == true ? 1 : 0);
+          if (pa != pb) return pa.compareTo(pb);
+          final c = (a['p'] as int).compareTo(b['p'] as int);
+          return c != 0 ? c : (b['r'] as num).compareTo(a['r'] as num);
+        });
       return Container(
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine)),
@@ -381,27 +441,39 @@ class _MatchSummaryScreenState extends State<MatchSummaryScreen> {
         child: Column(children: [
           Container(width: double.infinity, padding: const EdgeInsets.all(12), color: kCard2, child: Text(title, style: TextStyle(fontWeight: FontWeight.w900, color: home ? _orange : _blue))),
           for (final r in l)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
-              child: Row(children: [
-                Expanded(child: Text(r['n'] as String, style: const TextStyle(fontWeight: FontWeight.w800))),
-                Text(Pos.values[r['p'] as int].label, style: const TextStyle(color: kMuted, fontSize: 12)),
-                const SizedBox(width: 12),
-                Container(
-                  width: 46,
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: ratingColor((r['r'] as num) * 10 + 15).withOpacity(0.18), borderRadius: BorderRadius.circular(10)),
-                  child: Text((r['r'] as num).toStringAsFixed(1), style: TextStyle(fontWeight: FontWeight.w900, color: ratingColor((r['r'] as num) * 10 + 15))),
-                ),
-              ]),
+            InkWell(
+              onTap: () => _playerSheet(r),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
+                child: Row(children: [
+                  if (identical(r, best)) const Padding(padding: EdgeInsetsDirectional.only(end: 6), child: Icon(Icons.star_rounded, color: kGold, size: 18)),
+                  Expanded(child: Text(r['n'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+                  if (r['sub'] == true) const Padding(padding: EdgeInsetsDirectional.only(end: 6), child: Icon(Icons.arrow_upward_rounded, color: Color(0xFF1FA58A), size: 15)),
+                  if (r['off'] == true && r['sub'] != true) const Padding(padding: EdgeInsetsDirectional.only(end: 6), child: Icon(Icons.arrow_downward_rounded, color: Color(0xFFE5533D), size: 15)),
+                  Text("${r['mn'] ?? 90}'", style: const TextStyle(color: kMuted, fontSize: 12)),
+                  const SizedBox(width: 10),
+                  Text(Pos.values[r['p'] as int].label, style: const TextStyle(color: kMuted, fontSize: 12)),
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 46,
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: rateColor(r['r'] as num), borderRadius: BorderRadius.circular(8)),
+                    child: Unfilter(child: Text((r['r'] as num).toStringAsFixed(1), style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white))),
+                  ),
+                ]),
+              ),
             ),
         ]),
       );
     }
 
-    return Column(children: [list(m.homeName, true), list(m.awayName, false)]);
+    return Column(children: [
+      const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('اضغط على أي لاعب لعرض إحصاءاته • النجمة لأفضل لاعب', style: TextStyle(color: kMuted, fontSize: 12))),
+      list(m.homeName, true),
+      list(m.awayName, false),
+    ]);
   }
 
   @override
