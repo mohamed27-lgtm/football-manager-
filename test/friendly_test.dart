@@ -37,6 +37,7 @@ void main() {
   SharedPreferences.setMockInitialValues({});
   realismTests();
   foldTests();
+  rivalTests();
   awardTests();
 
   test('الودية: 3 فقط قبل أول مباراة، لا تدخل الترتيب، وترفع التأقلم', () {
@@ -549,5 +550,40 @@ void awardTests() {
     expect(n, 6);
     // ignore: avoid_print
     print('BD_NOT_TOP_STATS $notTop/$n');
+  });
+}
+
+void rivalTests() {
+  test('الأندية المنافسة: دخل أسبوعي واستثمار عند تفوّق المستخدم', () {
+    final gs = _newGame(31);
+    final rivals = gs.teams.where((t) => t != gs.user).toList();
+    for (final t in rivals) {
+      t.budget = 5;
+    }
+    gs.aiEconomy();
+    expect(rivals.every((t) => t.budget > 5), isTrue);
+    for (final p in gs.user.squad) {
+      p..atk = 95..def = 95..pas = 95..gk = 95;
+    }
+    final before = {for (final t in rivals) t: t.budget};
+    gs.rivalSeasonBoost();
+    final top = ([...rivals]..sort((a, b) => b.strength.compareTo(a.strength))).take(3);
+    expect(top.any((t) => t.budget > before[t]!), isTrue);
+  });
+
+  test('المدرب الآلي: الأضعف يتراجع والأقوى يضغط', () {
+    final gs = _newGame(32);
+    final a = gs.teams[0], b = gs.teams[1];
+    for (final p in a.squad) {
+      p..atk = 90..def = 90..pas = 90..gk = 90;
+    }
+    for (final p in b.squad) {
+      p..atk = 60..def = 60..pas = 60..gk = 60;
+    }
+    gs.aiTacticsFor(a, b, true);
+    gs.aiTacticsFor(b, a, false);
+    expect(a.pressing, 2);
+    expect(b.defLine, 0);
+    expect(b.mentality, lessThan(a.mentality));
   });
 }

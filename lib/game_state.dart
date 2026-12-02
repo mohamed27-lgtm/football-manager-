@@ -28,6 +28,7 @@ part 'awards_logic.dart';
 part 'world_rank.dart';
 part 'facilities_logic.dart';
 part 'coin_perks.dart';
+part 'rivals_logic.dart';
 part 'tickets_logic.dart';
 part 'club_logic.dart';
 part 'loans_logic.dart';
@@ -1510,14 +1511,8 @@ class GameState extends ChangeNotifier {
 
   /// المدرب الآلي يختار العقلية حسب قوة الخصم والملعب
   void _aiTactics(Team h, Team a) {
-    void set(Team t, Team o, bool home) {
-      if (t == user) return;
-      final d = t.strength - o.strength + (home ? 2 : -2);
-      t.mentality = d >= 8 ? 3 : (d >= 3 ? 2 : (d >= -5 ? 2 : (d >= -10 ? 1 : 0)));
-      if (d >= 12) t.mentality = 4;
-    }
-    set(h, a, true);
-    set(a, h, false);
+    if (h != user) aiTacticsFor(h, a, true);
+    if (a != user) aiTacticsFor(a, h, false);
   }
 
   void finishMatchday() {
@@ -1643,6 +1638,7 @@ class GameState extends ChangeNotifier {
     fin.add('interest', interest);
     user.budget += gate + broadcast + sponsorX - weeklyWages - staffWages - maintenance - interest - ops;
     fin.record(user.budget);
+    aiEconomy();
 
     if (week >= 4) {
       final expected = (teams.toList()..sort((a, b) => b.strength.compareTo(a.strength)))
@@ -2517,7 +2513,8 @@ class GameState extends ChangeNotifier {
   void _aiTransfers() {
     final pool = teams.where((t) => t != user).toList();
     if (pool.length < 4) return;
-    final n = rng.nextDouble() < 0.5 ? 2 : 1;
+    final n = rng.nextDouble() < 0.5 ? 3 : 2;
+    final byStr = [...pool]..sort((a, b) => b.strength.compareTo(a.strength));
     for (var i = 0; i < n; i++) {
       // الأغنى أكثر نشاطاً في الشراء
       final w = [...pool]..sort((a, b) => b.budget.compareTo(a.budget));
@@ -2525,6 +2522,7 @@ class GameState extends ChangeNotifier {
       if (to.squad.length >= 28) continue;
       final need = _needOf(to);
       if (need == null) continue;
+      final ambitious = byStr.indexOf(to) < 5;
       // أولاً: لاعب حر مناسب (بلا مقابل)
       final fa = freeAgents.where((p) => p.pos == need && p.overall >= to.strength - 6).toList()
         ..sort((a, b) => b.overall.compareTo(a.overall));
@@ -2541,17 +2539,17 @@ class GameState extends ChangeNotifier {
         continue;
       }
       // ثانياً: شراء من نادٍ آخر
-      final sellers = [...pool]..shuffle(rng);
+      final sellers = [...pool, if (ambitious) ...foreign.values, if (ambitious) ...upper]..shuffle(rng);
       Player? best;
       Team? from;
-      for (final f in sellers.take(6)) {
+      for (final f in sellers.take(ambitious ? 10 : 6)) {
         if (f == to || f.squad.length <= 19) continue;
         final cnt = f.squad.where((p) => p.pos == need).length;
         for (final p in f.squad) {
           if (p.pos != need || p.onLoan || p.filler && p.overall < 60) continue;
           if (cnt <= (need == Pos.gk ? 2 : 4)) continue;
-          if (p.overall < to.strength - 4 || p.overall > to.strength + 7) continue;
-          if (p.value * 1.1 > to.budget * 0.6) continue;
+          if (p.overall < to.strength - 4 || p.overall > to.strength + (ambitious ? 12 : 7)) continue;
+          if (p.value * 1.1 > to.budget * (ambitious ? 0.85 : 0.6)) continue;
           if (best == null || p.overall > best.overall) {
             best = p;
             from = f;
@@ -3097,6 +3095,7 @@ class GameState extends ChangeNotifier {
     }
 
     _trimFreeAgents();
+    rivalSeasonBoost();
     for (final d in deals) {
       d.years--;
     }
