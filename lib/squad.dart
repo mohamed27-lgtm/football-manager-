@@ -636,6 +636,7 @@ class _PlayerCardState extends State<_PlayerCard> {
               }),
           ],
           const Divider(height: 1),
+          if (!market && p.preClub != null) _row('اتفاق ما قبل العقد', p.preClub!, vc: const Color(0xFFE5533D)),
           if (!market) _row('ينتهي العقد', 'بعد ${p.contract} ${p.contract <= 1 ? 'سنة' : 'سنوات'}', vc: p.contract <= 1 ? const Color(0xFFE5533D) : null),
           if (market)
             _row(

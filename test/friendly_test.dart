@@ -42,6 +42,7 @@ void main() {
   awardLuckTests();
   planTests();
   analysisTests();
+  offerTests();
   awardTests();
 
   test('الودية: 3 فقط قبل أول مباراة، لا تدخل الترتيب، وترفع التأقلم', () {
@@ -676,5 +677,27 @@ void analysisTests() {
     expect(lm.analysis(), isNotEmpty);
     final lm2 = LastMatch.fromJson(jsonDecode(jsonEncode(lm.toJson())) as Map<String, dynamic>);
     expect(lm2.stats['b0'], lm.stats['b0']);
+  });
+}
+
+void offerTests() {
+  test('عروض ما قبل العقد وأسعار العروض الواقعية', () {
+    final gs = _newGame(61);
+    gs.week = (gs.rounds.length * 0.6).round();
+    final p = gs.user.squad.firstWhere((x) => !x.filler && x.overall >= 66, orElse: () => gs.user.squad.first);
+    p.contract = 1;
+    for (var i = 0; i < 400 && p.preClub == null; i++) {
+      gs.preContractForTest();
+    }
+    expect(p.preClub, isNotNull);
+    final g2 = GameState.fromJson(jsonDecode(jsonEncode(gs.toJson())) as Map<String, dynamic>);
+    expect(g2.user.squad.firstWhere((x) => x.id == p.id).preClub, p.preClub);
+    // سعر العرض: عقد قصير يخفض السعر مقارنة بعقد طويل
+    final a = gs.user.squad.firstWhere((x) => !x.filler && x.age < 30);
+    a.contract = 1;
+    final cheap = List.generate(30, (_) => gs.bidForTest(a)).reduce((x, y) => x + y) / 30;
+    a.contract = 5;
+    final dear = List.generate(30, (_) => gs.bidForTest(a)).reduce((x, y) => x + y) / 30;
+    expect(cheap, lessThan(dear));
   });
 }

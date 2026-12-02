@@ -52,6 +52,9 @@ class Player {
   int get ovSinceStart => ov0 == null ? 0 : overall - ov0!;
   double get valSinceStart => mv0 == null ? 0 : value - mv0!;
   bool free = false, onLoan = false, listed = false, registered = true;
+
+  /// اتفاق ما قبل العقد: النادي الذي سينضم إليه مجاناً عند انتهاء العقد إن لم يُجدَّد
+  String? preClub;
   String? focus; // تدريب فردي: 'atk' | 'pas' | 'def' | 'gk'
   int promise = 0, promBase = 0, promStarts = 0; // وعد المشاركة: 0 لا وعد، ثم أساس عدد مباريات الفريق وعدد مرات الأساسية منذ الوعد
   double awardBoost = 0; // هالة الجوائز: نسبة (0.16 = +16%) تتلاشى مع الوقت
@@ -269,6 +272,7 @@ class Player {
         'ap': awardBoost,
         'loan': onLoan,
         'listed': listed,
+        if (preClub != null) 'pcl': preClub,
         if (promise != 0) 'pm': [promise, promBase, promStarts],
         if (focus != null) 'fc': focus,
         if (traitOverride != null) 'tro': traitOverride,
@@ -322,6 +326,7 @@ class Player {
         ..awardBoost = (j['ap'] as num?)?.toDouble() ?? 0
         ..onLoan = (j['loan'] as bool?) ?? false
         ..listed = (j['listed'] as bool?) ?? false
+        ..preClub = j['pcl'] as String?
         ..traitOverride = ['محترف', 'متقلب', 'قائد', 'طموح', 'عادي'].contains(j['tro']) ? j['tro'] as String : null
         ..focus = ['atk', 'pas', 'def', 'gk'].contains(j['fc']) ? j['fc'] as String : null
         ..promise = ((j['pm'] as List?)?[0] as int?) ?? 0

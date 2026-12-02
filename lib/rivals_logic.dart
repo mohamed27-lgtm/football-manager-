@@ -89,4 +89,36 @@ extension RivalsLogic on GameState {
       t.passing = t.id % 3 == 0 ? 2 : 1;
     }
   }
+
+  /// سعر عرض شراء واقعي: حول القيمة وتعدّله عوامل السوق (عقد قصير، عمر، موهبة شابة...)
+  double _bidAmount(Player p, double lo, double hi) {
+    final f = _priceFactor(p).clamp(0.8, 1.2).toDouble();
+    return max(0.1, (p.value * (lo + rng.nextDouble() * (hi - lo)) * f * 10).round() / 10);
+  }
+
+  /// عروض ما قبل العقد: في النصف الثاني من الموسم تتفق أندية مع لاعبين يقترب عقدهم من النهاية
+  void _preContractTick() {
+    if (week < rounds.length * 0.5 || seasonOver || fired) return;
+    for (final p in user.squad) {
+      if (p.contract > 1 || p.preClub != null || p.onLoan || p.filler || p.overall < 64) continue;
+      final chance = 0.05 * (p.morale < 55 ? 1.8 : 1.0) * (p.trait == 'طموح' ? 1.5 : 1.0);
+      if (rng.nextDouble() > chance) continue;
+      final pool = [
+        ...teams.where((t) => t != user && p.overall >= t.strength - 6),
+        ...worldBuyers(p, 0.1),
+      ];
+      if (pool.isEmpty) continue;
+      final club = pool[rng.nextInt(pool.length)];
+      p.preClub = club.name;
+      p.morale = max(0, p.morale - 6);
+      news.insert(0, '✍️ ${p.name} اتفق مبدئياً مع ${club.name} على الانضمام مجاناً في الصيف إن لم تجدد عقده');
+      break;
+    }
+  }
+
+  @visibleForTesting
+  void preContractForTest() => _preContractTick();
+
+  @visibleForTesting
+  double bidForTest(Player p) => _bidAmount(p, 0.85, 1.3);
 }

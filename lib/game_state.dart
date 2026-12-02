@@ -2307,7 +2307,7 @@ class GameState extends ChangeNotifier {
       for (final r in [...rumors]) {
         final p = user.squad.where((x) => x.id == r.pid).firstOrNull;
         if (p == null || offers.any((o) => o.player == p) || rng.nextDouble() > 0.3) continue;
-        final amount = ((p.value * (0.95 + rng.nextDouble() * 0.4)) * 10).round() / 10;
+        final amount = _bidAmount(p, 0.95, 1.35);
         rumors.remove(r);
         offers.add(Offer(p, r.club, max(0.1, amount), 3));
         news.insert(0, '📨 تحوّلت الشائعة: عرض رسمي من ${r.club} لشراء ${p.name}: ${money1(amount)}');
@@ -2318,7 +2318,7 @@ class GameState extends ChangeNotifier {
       for (final p in user.squad.where((p) => p.overall >= 58 && !offers.any((o) => o.player == p))) {
         final chance = p.listed ? 0.22 : 0.025;
         if (rng.nextDouble() < chance) {
-          final amount = ((p.value * (0.85 + rng.nextDouble() * 0.5)) * 10).round() / 10;
+          final amount = _bidAmount(p, 0.85, 1.3);
           final others = teams.where((t) => t != user).toList();
           final fit = others.where((t) => t.budget >= amount && p.overall >= t.strength - 6 && _needOf(t) == p.pos).toList();
           final cands = fit.isNotEmpty ? fit : others.where((t) => t.budget >= amount).toList();
@@ -2333,6 +2333,7 @@ class GameState extends ChangeNotifier {
         }
       }
     }
+    _preContractTick();
     // شخصيات اللاعبين ووكلاؤهم: طلب رحيل من الطموحين وتسريبات اهتمام قبل نهاية العقد
     if (windowOpen && user.squad.length > 17) {
       final tbl = table;
@@ -2588,6 +2589,7 @@ class GameState extends ChangeNotifier {
     user.budget -= cost;
     fin.add('renewals', cost);
     p.contract = 3;
+    p.preClub = null;
     news.insert(0, '✍️ جدّدت عقد ${p.name} لـ 3 سنوات');
     logOp('تجديد عقد ${p.name} 3 سنوات (-${money1(cost)})');
     unawaited(save());
@@ -3024,6 +3026,7 @@ class GameState extends ChangeNotifier {
         }
         p.age++;
         p.contract--;
+        if (p.contract > 0) p.preClub = null;
         p.trainGain = 0;
         p.awardBoost *= 0.6;
         final played = p.apps >= 15;
@@ -3068,8 +3071,19 @@ class GameState extends ChangeNotifier {
         } else if (p.contract <= 0) {
           if (t == user) {
             t.squad.remove(p);
-            news.insert(0, '📤 انتهى عقد ${p.name} ورحل عن النادي');
-            if (!p.filler && !p.onLoan) _release(p);
+            final dest = p.preClub == null ? null : clubNamed(p.preClub!);
+            if (dest != null && dest.id != -1 && !p.filler && !p.onLoan) {
+              p
+                ..free = false
+                ..onLoan = false
+                ..preClub = null
+                ..contract = 2 + rng.nextInt(3);
+              dest.squad.add(p);
+              news.insert(0, '📤 انتهى عقد ${p.name} وانضم مجاناً إلى ${dest.name} (اتفاق ما قبل العقد)');
+            } else {
+              news.insert(0, '📤 انتهى عقد ${p.name} ورحل عن النادي');
+              if (!p.filler && !p.onLoan) _release(p);
+            }
           } else if (p.filler || p.age <= 28 || rng.nextDouble() < 0.7) {
             p.contract = 1 + rng.nextInt(4);
           } else {
@@ -4371,6 +4385,7 @@ class GameState extends ChangeNotifier {
       fin.add('agents', fee);
       p.salary = wage;
       p.contract = years;
+      p.preClub = null;
       p.morale = min(100, p.morale + 6);
       _renewRes.remove(p.id);
       news.insert(0, '✍️ جدّدت عقد ${p.name} لـ$years سنوات براتب ${(wage * 1000).round()}K أسبوعياً');

@@ -1,5 +1,6 @@
 // ملف مُولَّد: ترجمات النصوص (العربية → English / Français / Español)
 const Map<String, List<String>> kTr = {
+  "اتفاق ما قبل العقد": ["Pre-contract agreement", "Pré-contrat", "Precontrato"],
   "شدة الهجوم عبر المباراة": ["Attacking intensity through the match", "Intensité offensive au fil du match", "Intensidad ofensiva durante el partido"],
   "عدد التسديدات في كل 15 دقيقة": ["Shots in each 15-minute period", "Tirs par tranche de 15 minutes", "Tiros en cada tramo de 15 minutos"],
   "أسلوب ركنياتك": ["Your corner routine", "Votre style de corners", "Estilo de tus córners"],
