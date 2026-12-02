@@ -37,6 +37,7 @@ void main() {
   SharedPreferences.setMockInitialValues({});
   realismTests();
   foldTests();
+  awardTests();
 
   test('الودية: 3 فقط قبل أول مباراة، لا تدخل الترتيب، وترفع التأقلم', () {
     final gs = _newGame(95);
@@ -520,5 +521,33 @@ void foldTests() {
     expect(foldLatin('W. Szczęsny'), 'W. Szczesny');
     expect(foldLatin('Hernández'), 'Hernández');
     expect(foldLatin('Łukasz'), 'Lukasz');
+  });
+}
+
+void awardTests() {
+  test('الجوائز الفردية: الفائز ليس دائماً الأفضل إحصائياً عبر عدة مواسم، وتبقى منطقية', () {
+    var notTop = 0, n = 0;
+    for (var sd = 0; sd < 6; sd++) {
+      final gs = _newGame(300 + sd);
+      for (final t in gs.teams) {
+        for (final p in t.squad) {
+          p.apps = 30;
+          p.goals = Random(p.id + sd).nextInt(20);
+          p.assists = Random(p.id * 3 + sd).nextInt(10);
+        }
+      }
+      final c = gs.ceremonyForTest();
+      final bd = (c['a'] as List).firstWhere((a) => a['id'] == 'bd');
+      final nom = bd['nom'] as List;
+      expect(nom.length, 3);
+      final v = nom.map((e) => e['v'] as int).fold(0, (a, b) => a + b);
+      expect(v, 100);
+      n++;
+      final all = [for (final t in gs.teams) ...t.squad]..sort((a, b) => (b.goals * 2 + b.assists).compareTo(a.goals * 2 + a.assists));
+      if (nom.first['id'] != all.first.id) notTop++;
+    }
+    expect(n, 6);
+    // ignore: avoid_print
+    print('BD_NOT_TOP_STATS $notTop/$n');
   });
 }

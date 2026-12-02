@@ -178,6 +178,9 @@ extension SeasonCeremony on GameState {
         'm': t == user,
       };
 
+  @visibleForTesting
+  Map<String, dynamic> ceremonyForTest() => _buildCeremony();
+
   Map<String, dynamic> _buildCeremony() {
     estimateOtherStats();
     final tb = table;
@@ -200,8 +203,23 @@ extension SeasonCeremony on GameState {
         trophies += h.contains('أبطال') || h.contains('بطولة') ? 9.0 : (h.startsWith('الدوري') || h.contains('دوري') ? 6.0 : 3.0);
       }
       if (e.$2 == user) trophies += honours.where((h) => h.endsWith('الموسم $season')).length * 5.0;
-      return e.$1.goals * 2.0 + e.$1.assists * 1.5 + e.$1.overall * 0.25 + (r == 0 ? eloBonus : (teams.length - r) * 0.2) + trophies;
+      // تقييم الأداء الفعلي في المباريات (بدل الأرقام وحدها) + استمرارية المشاركة
+      final form = e.$1.avgRating > 0 ? (e.$1.avgRating - 6.4) * 7.0 : 0.0;
+      final minutes = (e.$1.apps.clamp(0, 38) - 20) * 0.15;
+      return e.$1.goals * 2.0 + e.$1.assists * 1.5 + e.$1.overall * 0.25 + (r == 0 ? eloBonus : (teams.length - r) * 0.2) + trophies + form + minutes;
     }
+
+    // عامل غير متوقع: أصوات الصحفيين والمدربين لا تتبع الأرقام وحدها (أداء في مباراة كبرى، قصة الموسم، انحياز التصويت).
+    // ثابت لكل لاعب في الموسم حتى لا يتغير بإعادة التحميل، وحجمه يوازي الفروق الحقيقية بين المرشحين.
+    double noise(Player p, int salt, double sd) {
+      var h = p.id * 2654435761 + season * 40503 + salt * 9973;
+      double u() {
+        h = (h * 1103515245 + 12345) & 0x7fffffff;
+        return h / 0x7fffffff;
+      }
+      return ((u() + u() + u()) / 3 - 0.5) * sd * 3.46;
+    }
+    double Function((Player, Team)) nz(double Function((Player, Team)) f, int salt, double sd) => (e) => f(e) + noise(e.$1, salt, sd);
 
     final awards = <Map<String, dynamic>>[];
     void player(String id, Iterable<(Player, Team)> src, double Function((Player, Team)) f, {List<List<String>> Function(Player)? extra}) {
@@ -223,14 +241,14 @@ extension SeasonCeremony on GameState {
     double natB(Player p) => p.nat == null ? 0 : nat.rating(p.nat!) / 100;
     final euro = confedOf(country).id == 'uefa';
 
-    player('bd', all, sc);
+    player('bd', all, nz(sc, 11, 9));
     player('boot', all, (e) => e.$1.goals * 100.0 + e.$1.assists + e.$1.overall * 0.01);
     player('glove', all.where((e) => e.$1.pos == Pos.gk), (e) => e.$1.gk - e.$2.ga * 0.5);
-    player('kopa', all.where((e) => e.$1.age <= 21), sc);
-    player('pm', all, (e) => e.$1.assists * 100.0 + e.$1.goals + e.$1.overall * 0.01);
-    player('def', all.where((e) => e.$1.pos == Pos.def), (e) => sc(e) + e.$1.overall * 0.4 - e.$2.ga * 0.05);
-    player('mid', all.where((e) => e.$1.pos == Pos.mid), sc);
-    player('att', all.where((e) => e.$1.pos == Pos.att), (e) => e.$1.goals * 2.0 + e.$1.assists + e.$1.overall * 0.2);
+    player('kopa', all.where((e) => e.$1.age <= 21), nz(sc, 12, 8));
+    player('pm', all, (e) => e.$1.assists * 100.0 + e.$1.goals + e.$1.overall * 0.01 + noise(e.$1, 13, 40)); // تعادل الأرقام يُحسم بالأداء والحظ
+    player('def', all.where((e) => e.$1.pos == Pos.def), nz((e) => sc(e) + e.$1.overall * 0.4 - e.$2.ga * 0.05, 14, 8));
+    player('mid', all.where((e) => e.$1.pos == Pos.mid), nz(sc, 15, 8));
+    player('att', all.where((e) => e.$1.pos == Pos.att), nz((e) => e.$1.goals * 2.0 + e.$1.assists + e.$1.overall * 0.2, 16, 6));
 
     // فرانس فوتبول + UEFA (تُعلن في حفل الكرة الذهبية)
     player('yashin', all.where((e) => e.$1.pos == Pos.gk), (e) => e.$1.gk - e.$2.ga * 0.5 + jit(e.$1, 1));
@@ -240,14 +258,14 @@ extension SeasonCeremony on GameState {
     // الفيفا (ذا بيست)
     player('fifa', all, (e) {
       final r = rankOf(e.$2);
-      return e.$1.goals * 1.8 + e.$1.assists * 1.5 + e.$1.overall * 0.3 + natB(e.$1) * 0.5 + jit(e.$1, 4) * 2 + (r == 0 ? (eloOf(e.$2) - 1500) / 40.0 : (teams.length - r) * 0.2);
+      return e.$1.goals * 1.8 + e.$1.assists * 1.5 + e.$1.overall * 0.3 + natB(e.$1) * 0.5 + jit(e.$1, 4) * 2 + (r == 0 ? (eloOf(e.$2) - 1500) / 40.0 : (teams.length - r) * 0.2) + noise(e.$1, 18, 8);
     });
     player('fifa_gk', all.where((e) => e.$1.pos == Pos.gk), (e) => e.$1.gk - e.$2.ga * 0.5 + natB(e.$1) + jit(e.$1, 5));
     player('puskas', all.where((e) => e.$1.goals >= 3), (e) => jit(e.$1, 6) * 10 + e.$1.goals * 0.2,
         extra: (p) => [['المسافة', '${18 + (p.id * 13) % 22} م'], ['الدقيقة', '${5 + (p.id * 7) % 85}'], ['النوع', const ['صاروخية', 'مقصية', 'مراوغة', 'حرة'][p.id % 4]]]);
     // الصحفية: أوروبا فقط
     if (euro) {
-      player('goldenboy', all.where((e) => e.$1.age <= 20), sc);
+      player('goldenboy', all.where((e) => e.$1.age <= 20), nz(sc, 17, 8));
       player('eboot', all, (e) => e.$1.goals * 100.0 + e.$1.assists + e.$1.overall * 0.01);
     }
 
