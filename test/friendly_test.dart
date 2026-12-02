@@ -13,6 +13,7 @@ import 'package:football_manager/stadiums.dart';
 import 'package:football_manager/countries.dart';
 import 'package:football_manager/flags.dart';
 import 'package:football_manager/i18n.dart' show foldLatin;
+import 'package:football_manager/last_match.dart';
 
 List<Team> _pool(Random r, int base, int n, String tag) => [for (var i = 0; i < n; i++) createTeam(r, base + i, '$tag ${i + 1}', 3 + i % 5)];
 
@@ -40,6 +41,7 @@ void main() {
   rivalTests();
   awardLuckTests();
   planTests();
+  analysisTests();
   awardTests();
 
   test('الودية: 3 فقط قبل أول مباراة، لا تدخل الترتيب، وترفع التأقلم', () {
@@ -657,5 +659,22 @@ void planTests() {
     }
     final u2 = Team.fromJson(jsonDecode(jsonEncode(u.toJson())) as Map<String, dynamic>);
     expect([u2.cornerStyle, u2.cornerDef], [3, 1]);
+  });
+}
+
+void analysisTests() {
+  test('تحليل المباراة: شدة الهجوم بالفترات وملاحظات التكتيك', () {
+    final r = Random(3);
+    final u = createTeam(r, 1, 'أ', 4)..pressing = 2..tempo = 2;
+    final o = createTeam(r, 2, 'ب', 4);
+    final m = MatchSim(u, o, userHome: true, random: Random(8))..simulateAll();
+    final lm = LastMatch.fromSim(m, comp: 'دوري', round: 1, userHome: true);
+    num sum(int i) => [for (var b = 0; b < 6; b++) lm.stats['b$b']![i]].fold<num>(0, (a, b) => a + b);
+    expect(sum(0), lessThanOrEqualTo(m.home.shots));
+    expect(sum(1), lessThanOrEqualTo(m.away.shots));
+    expect(lm.stats['tac'], [2, 2, 1, 1]);
+    expect(lm.analysis(), isNotEmpty);
+    final lm2 = LastMatch.fromJson(jsonDecode(jsonEncode(lm.toJson())) as Map<String, dynamic>);
+    expect(lm2.stats['b0'], lm.stats['b0']);
   });
 }

@@ -67,6 +67,28 @@ class LastMatch {
     if (su >= 8 && tu * 3 < su) {
       out.add('التسديد غير دقيق: $tu على المرمى من أصل $su');
     }
+    // أثر التكتيك: هل أنهك الضغط/الإيقاع العالي فريقك؟ وماذا فعلت خطتك المشروطة؟ ونتائج الكرات الثابتة
+    final tac = stats['tac'];
+    num bk(int b, bool user) => _st('b$b', user);
+    final early = bk(0, true) + bk(1, true), late = bk(4, true) + bk(5, true);
+    if (tac != null && tac.length == 4) {
+      final press = userHome ? tac[0] : tac[2], tempo = userHome ? tac[1] : tac[3];
+      if ((press >= 2 || tempo >= 2) && early >= 3 && late * 2 < early) {
+        out.add('الإيقاع/الضغط العالي أنهك فريقك: $early تسديدات في أول 30 دقيقة مقابل $late في آخر 30. جرّب تبديلات أبكر أو إيقاعاً أهدأ في الشوط الثاني');
+      } else if (press <= 0 && poss >= 58 && su >= so + 4) {
+        out.add('ضغطك المنخفض لم يمنع سيطرتك: كنت الأكثر تسديداً ($su مقابل $so)');
+      }
+    }
+    final pl = stats['plan'];
+    if (pl != null && pl.length == 2) {
+      final pm = pl[0].toInt();
+      final mine = (pl[1] == 1) == userHome;
+      if (mine) {
+        final after = events.where((e) => e['t'] == 'goal' && (e['m'] as int) >= pm).toList();
+        final gf = after.where((e) => (e['h'] as bool) == userHome).length, ga = after.length - gf;
+        out.add('خطتك المشروطة فُعّلت في الدقيقة $pm: بعدها سجّلت $gf واستقبلت $ga');
+      }
+    }
     final reds = events.where((e) => e['t'] == 'red').toList();
     final myRed = reds.where((e) => (e['h'] as bool) == userHome).length;
     final oppRed = reds.length - myRed;
@@ -78,7 +100,7 @@ class LastMatch {
       out.add('أفضل لاعبيك: ${best['n']} (${best['r']})');
       if ((worst['r'] as num) <= 5.8 && worst != best) out.add('الأضعف أداءً: ${worst['n']} (${worst['r']})');
     }
-    return out.take(5).toList();
+    return out.take(6).toList();
   }
 
   int get userGoals => userHome ? hg : ag;
@@ -123,6 +145,18 @@ class LastMatch {
       'xg': [xg(s.home), xg(s.away)],
       'big': [s.home.bigChances, s.away.bigChances],
     };
+    // شدة الهجوم: عدد التسديدات في كل 15 دقيقة
+    for (var b = 0; b < 6; b++) {
+      num cnt(Side x) => x.shotMins.where((m) => ((m - 1) ~/ 15).clamp(0, 5) == b).length;
+      stats['b$b'] = [cnt(s.home), cnt(s.away)];
+    }
+    stats['tac'] = [s.home.startPress, s.home.startTempo, s.away.startPress, s.away.startTempo];
+    for (final e in s.events) {
+      if (e.text.startsWith('📋 خطتك المشروطة')) {
+        stats['plan'] = [e.minute, e.home ? 1 : 0];
+        break;
+      }
+    }
 
     final rt = <Map<String, dynamic>>[];
     for (final side in [s.home, s.away]) {

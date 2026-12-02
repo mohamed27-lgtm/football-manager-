@@ -61,7 +61,13 @@ class Side {
   Map<String, int>? planBase;
   final Map<String, int> planSet = {};
 
-  Side(this.team, this.isHome, this.isUser) {
+  /// دقائق تسديدات الفريق (لتحليل شدة الهجوم عبر المباراة) وتكتيكه عند البداية
+  final List<int> shotMins = [];
+  final int startPress, startTempo;
+
+  Side(this.team, this.isHome, this.isUser)
+      : startPress = team.pressing,
+        startTempo = team.tempo {
     if (isUser) {
       team.repairLineup();
     } else {
@@ -466,6 +472,7 @@ class MatchSim {
         .toList();
     final shooter = _weighted(cands, w).p;
     a.shots++;
+    a.shotMins.add(minute);
     a.ps(shooter).shots++;
     final creators = cands.where((x) => x.p != shooter).toList();
     if (creators.isNotEmpty && rng.nextDouble() < 0.65) {

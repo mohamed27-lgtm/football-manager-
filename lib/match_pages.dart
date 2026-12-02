@@ -299,6 +299,34 @@ class _MatchSummaryScreenState extends State<MatchSummaryScreen> {
     );
   }
 
+  /// شدة الهجوم: التسديدات في كل 15 دقيقة لكل فريق
+  Widget _intensityCard(num Function(String) h, num Function(String) a) {
+    final hs = [for (var i = 0; i < 6; i++) h('b$i').toDouble()];
+    final as = [for (var i = 0; i < 6; i++) a('b$i').toDouble()];
+    final mx = [...hs, ...as].fold<double>(1, (p, e) => e > p ? e : p);
+    if (hs.every((e) => e == 0) && as.every((e) => e == 0)) return const SizedBox.shrink();
+    Widget bar(double v, Color c) => Expanded(child: Container(height: 6 + 40 * v / mx, margin: const EdgeInsets.symmetric(horizontal: 1.5), decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))));
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('شدة الهجوم عبر المباراة', style: TextStyle(fontWeight: FontWeight.w900)),
+        const Text('عدد التسديدات في كل 15 دقيقة', style: TextStyle(color: kMuted, fontSize: 12)),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 52,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, textDirection: TextDirection.ltr, children: [
+            for (var i = 0; i < 6; i++) Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [bar(hs[i], _orange), bar(as[i], _blue)])),
+          ]),
+        ),
+        const SizedBox(height: 4),
+        Row(textDirection: TextDirection.ltr, children: [
+          for (final l in const ['0-15', '15-30', '30-45', '45-60', '60-75', '75-90']) Expanded(child: Text(l, textAlign: TextAlign.center, style: const TextStyle(color: kMuted, fontSize: 10.5))),
+        ]),
+      ]),
+    );
+  }
+
   Widget _statsTab() {
     final s = m.stats;
     num h(String k) => (s[k]?[0] ?? 0);
@@ -328,6 +356,8 @@ class _MatchSummaryScreenState extends State<MatchSummaryScreen> {
           _statRow('فرص محققة', h('big'), a('big')),
         ]),
       ),
+      const SizedBox(height: 12),
+      _intensityCard(h, a),
       const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
