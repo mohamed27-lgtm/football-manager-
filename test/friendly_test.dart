@@ -781,6 +781,8 @@ void ratingTests() {
     // ignore: avoid_print
     print('RATINGS mean=${mean(all).toStringAsFixed(2)} sd=${sd(all).toStringAsFixed(2)} p5=${all[all.length ~/ 20]} p95=${all[all.length * 19 ~/ 20]} '
         'gk=${mean(gk).toStringAsFixed(2)} def=${mean(df).toStringAsFixed(2)} mid=${mean(md).toStringAsFixed(2)} att=${mean(at).toStringAsFixed(2)} motm=${mean(motm).toStringAsFixed(2)} n=${all.length}');
-    expect(mean(all), inInclusiveRange(6.2, 7.2));
+    expect(mean(all), inInclusiveRange(6.4, 7.0));
+    expect(sd(all), inInclusiveRange(0.45, 0.9));
+    expect(mean(gk), lessThan(mean(all) + 0.5));
   });
 }

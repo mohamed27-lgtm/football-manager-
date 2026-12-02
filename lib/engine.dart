@@ -27,7 +27,7 @@ class Slot {
 
 /// إحصاءات أداء لاعب في المباراة (تُبنى منها التقييمات)
 /// معايرة التقييمات (أسلوب Sofascore): القاعدة والتكبير
-const kRateBase = 6.4, kRateScale = 0.9;
+const kRateBase = 6.25, kRateScale = 0.68;
 
 class PerfStat {
   int passes = 0, passOk = 0, keyPasses = 0, shots = 0, onTarget = 0, tackles = 0, saves = 0;
@@ -456,7 +456,8 @@ class MatchSim {
       for (final p in s.ratings.keys.toList()) {
         final k = (s.minutesOf(p) / 90).clamp(0.15, 1.0).toDouble();
         final raw = s.ratings[p]!;
-        final shaped = kRateBase + (raw - 6.0) * kRateScale * (0.35 + 0.65 * k);
+        // الحراس يحصلون على تصديات كثيرة تضخّم تقييمهم، فنعدّل قليلاً
+        final shaped = kRateBase + (raw - 6.0) * kRateScale * (0.35 + 0.65 * k) - (p.pos == Pos.gk ? 0.3 : 0.0);
         s.ratings[p] = ((shaped.clamp(3.0, 10.0)) * 10).round() / 10;
       }
       s.ratings.forEach((p, r) {
