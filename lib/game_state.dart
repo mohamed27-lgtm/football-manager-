@@ -1710,7 +1710,7 @@ class GameState extends ChangeNotifier {
       case 0:
         if (yes) {
           user.budget += 6;
-          fin.add('prize', 6);
+          fin.add('prize', 6, note: 'مكافأة الإدارة: الوفاء بتعهدك');
           boardPledge = true;
           news.insert(0, '🏛️ قبلت التعهد وحصلت على 6.0M');
         } else {
@@ -1954,9 +1954,9 @@ class GameState extends ChangeNotifier {
       owner.repairLineup();
     }
     user.budget -= price + fee + extra;
-    if (bonus > 0) fin.add('renewals', bonus);
-    fin.add('purchases', price);
-    fin.add('agents', fee);
+    if (bonus > 0) fin.add('renewals', bonus, note: 'مكافأة توقيع ${p.name}');
+    fin.add('purchases', price, note: 'شراء ${p.name}${p.club != null ? ' من ${p.club}' : ''}');
+    fin.add('agents', fee, note: 'عمولة وكيل ${p.name}');
     var note = '';
     if (rng.nextDouble() < 0.1) {
       p.injuredWeeks = 1 + rng.nextInt(3);
@@ -1993,7 +1993,7 @@ class GameState extends ChangeNotifier {
     final fee = max(0.1, (loanFee(p) * (obligation ? 0.6 : 0.85) * 10).round() / 10);
     if (fee > user.budget) return 'الميزانية غير كافية';
     user.budget -= fee;
-    fin.add('loanin', fee);
+    fin.add('loanin', fee, note: 'استعارة ${p.name}');
     p
       ..onLoan = true
       ..free = false
@@ -2016,7 +2016,7 @@ class GameState extends ChangeNotifier {
     if (!p.onLoan || fee == null) return 'لا يوجد خيار شراء';
     if (fee > user.budget) return 'الميزانية غير كافية لتفعيل الخيار (${money1(fee)})';
     user.budget -= fee;
-    fin.add('purchases', fee);
+    fin.add('purchases', fee, note: 'تفعيل خيار شراء ${p.name}');
     p
       ..onLoan = false
       ..optionFee = null
@@ -2035,7 +2035,7 @@ class GameState extends ChangeNotifier {
     final fee = loanFee(p);
     if (fee > user.budget) return 'الميزانية غير كافية';
     user.budget -= fee;
-    fin.add('loanin', fee);
+    fin.add('loanin', fee, note: 'استعارة ${p.name}');
     p
       ..onLoan = true
       ..free = false
@@ -2074,7 +2074,7 @@ class GameState extends ChangeNotifier {
     p.loanGoals = 0;
     p.listed = false;
     user.budget += fee;
-    fin.add('loanout', fee);
+    fin.add('loanout', fee, note: 'إعارة ${p.name}');
     offers.removeWhere((o) => o.player == p);
     user.repairLineup();
     news.insert(0, o == null ? '📤 أعرت ${p.name} حتى نهاية الموسم مقابل ${money1(fee)}' : '📤 ${p.name} معار إلى ${o.club.name} حتى نهاية الموسم (${money1(fee)}) — الدور المتوقع: ${o.roleLabel}');
@@ -2142,7 +2142,7 @@ class GameState extends ChangeNotifier {
     if (err != null) return err;
     user.squad.remove(o.player);
     user.budget += o.amount;
-    fin.add('sales', o.amount);
+    fin.add('sales', o.amount, note: 'بيع ${o.player.name} إلى ${o.club}');
     if (o.player.overall >= 62 && o.player.age <= 28) sellOns['${o.player.id}'] = o.player.age <= 23 ? 0.15 : 0.10;
     offers.remove(o);
     user.repairLineup();
@@ -2469,7 +2469,7 @@ class GameState extends ChangeNotifier {
     if (so != null && fee > 0) {
       final cut = max(0.1, (fee * so * 10).round() / 10);
       user.budget += cut;
-      fin.add('sales', cut);
+      fin.add('sales', cut, note: 'نسبة بيع لاحق: ${p.name} إلى ${to.name}');
       news.insert(0, '💸 استلمت ${money1(cut)} نسبة بيع لاحق من انتقال ${p.name} إلى ${to.name}');
     }
     news.insert(0, distress
@@ -2580,7 +2580,7 @@ class GameState extends ChangeNotifier {
     user.squad.remove(p);
     user.repairLineup();
     user.budget += price;
-    fin.add('sales', price);
+    fin.add('sales', price, note: 'بيع ${p.name}');
     news.insert(0, '💰 بعت ${p.name} مقابل ${price.toStringAsFixed(1)}M');
     logOp('بيع ${p.name} (+${money1(price)})');
     unawaited(save());
@@ -2592,7 +2592,7 @@ class GameState extends ChangeNotifier {
     final cost = renewCost(p);
     if (cost > user.budget) return 'الميزانية غير كافية';
     user.budget -= cost;
-    fin.add('renewals', cost);
+    fin.add('renewals', cost, note: 'تجديد عقد ${p.name}');
     p.contract = 3;
     p.preClub = null;
     news.insert(0, '✍️ جدّدت عقد ${p.name} لـ 3 سنوات');
@@ -2645,7 +2645,7 @@ class GameState extends ChangeNotifier {
     final cost = releaseCost(p);
     if (cost > user.budget) return 'الميزانية غير كافية للتعويض';
     user.budget -= cost;
-    fin.add('severance', cost);
+    fin.add('severance', cost, note: 'إنهاء عقد ${p.name}');
     user.squad.remove(p);
     user.repairLineup();
     news.insert(0, '📄 أنهيت عقد ${p.name} (تعويض ${money1(cost)})');
@@ -2966,7 +2966,7 @@ class GameState extends ChangeNotifier {
     for (final p in user.squad.where((p) => p.onLoan).toList()) {
       if (p.obligation && p.optionFee != null) {
         user.budget -= p.optionFee!;
-        fin.add('purchases', p.optionFee!);
+        fin.add('purchases', p.optionFee!, note: 'إلزامية شراء ${p.name}');
         news.insert(0, '📝 فُعّلت إلزامية شراء ${p.name} (${money1(p.optionFee!)})');
         p
           ..onLoan = false
@@ -3008,7 +3008,7 @@ class GameState extends ChangeNotifier {
     if (pos <= objective) {
       confidence = min(100, confidence + 12);
       user.budget += 2;
-      fin.add('prize', 2);
+      fin.add('prize', 2, note: 'مكافأة تحقيق هدف الإدارة (المركز $pos)');
       news.insert(0, '🎯 حققت هدف الإدارة (المركز $pos)! مكافأة 2.0M');
     } else {
       confidence = max(0, confidence - (pos > objective + 2 ? 15 : 10));
@@ -3018,7 +3018,7 @@ class GameState extends ChangeNotifier {
     // جوائز الدوري الواقعية: مبلغ ثابت لكل مركز (الاستحقاق الرياضي) يكبر مع مستوى الدوري ودرجته
     final prize = max(0.0, (teams.length - pos + 1) * 2.4 * 20 / teams.length) * leagueMoneyF * divFactor;
     user.budget += prize;
-    fin.add('prize', prize);
+    fin.add('prize', prize, note: '$leagueName — جائزة المركز $pos');
     news.insert(0, '🏆 أنهيت الموسم $season في المركز $pos — جائزة ${prize.toStringAsFixed(1)}M');
 
     _ageFreeAgents();
@@ -3224,7 +3224,7 @@ class GameState extends ChangeNotifier {
       news.insert(0, '🔼 صعدت إلى $upperName! أنهيت الموسم في المركز $pos');
       confidence = min(100, confidence + 20);
       user.budget += 4;
-      fin.add('prize', 4);
+      fin.add('prize', 4, note: 'مكافأة الصعود إلى الدرجة الأعلى');
       teams = newUpper;
       leagueName = upperName;
       lower = mid;
@@ -3536,7 +3536,7 @@ class GameState extends ChangeNotifier {
           final me = grpRows.firstWhere((r) => r.id == user.id);
           final gp = prizeScale(c) * (15.6 + 2.8 * me.w + 0.9 * me.d + 11.0);
           user.budget += gp;
-          fin.add('prize', gp);
+          fin.add('prize', gp, note: '${c.name} — مكافأة دور المجموعات');
           news.insert(0, '🏅 تأهلت من دور المجموعات في ${c.name} — مكافأة ${money1(gp)}');
         } else {
           news.insert(0, '👋 ودّعت ${c.name} من دور المجموعات');
@@ -3558,7 +3558,7 @@ class GameState extends ChangeNotifier {
       if (winners.contains(user.id)) {
         final prize = c.continental ? koPrize(c, c.size) : 0.5 * (idx + 1) * leagueMoneyF;
         user.budget += prize;
-        fin.add('prize', prize);
+        fin.add('prize', prize, note: '${c.name} — ${c.roundName}');
         news.insert(0, '🏅 تأهلت في ${c.name} (${c.roundName}) — مكافأة ${money1(prize)}');
       } else {
         news.insert(0, '👋 ودّعت ${c.name} من ${c.roundName}');
@@ -3585,7 +3585,7 @@ class GameState extends ChangeNotifier {
       if (winners.first == user.id) {
         final bonus = c.continental ? koPrize(c, 2) : (c.key == 'sup' ? 2.0 : (c.key == 'esup' ? 4.0 : 3.0));
         user.budget += bonus;
-        fin.add('prize', bonus);
+        fin.add('prize', bonus, note: '${c.name} — مكافأة التتويج بالبطولة');
         // الألقاب تكسب ثقة الإدارة بقدر قيمتها: قارية أكثر من محلية، والسوبر أقل
         confidence = min(100, confidence + (c.continental ? 22 : (c.key == 'sup' ? 4 : (c.key == 'esup' ? 8 : 13))));
         honours.add('🏆 ${c.name} — الموسم $season');
@@ -3614,16 +3614,16 @@ class GameState extends ChangeNotifier {
       if (rank < 8) {
         final pr = basePrize + sc * 11.0;
         user.budget += pr;
-        fin.add('prize', pr);
+        fin.add('prize', pr, note: '${c.name} — مرحلة الدوري، المركز ${rank + 1} (تأهل مباشر)');
         news.insert(0, '🏅 ${c.name}: المركز ${rank + 1} في مرحلة الدوري — تأهل مباشر إلى دور الـ16 (+${money1(pr)})');
       } else if (rank < 24) {
         final pr = basePrize + sc * 1.0;
         user.budget += pr;
-        fin.add('prize', pr);
+        fin.add('prize', pr, note: '${c.name} — مرحلة الدوري، المركز ${rank + 1} (ملحق)');
         news.insert(0, '🏅 ${c.name}: المركز ${rank + 1} — ستلعب الملحق على التأهل لدور الـ16 (+${money1(pr)})');
       } else {
         user.budget += basePrize;
-        fin.add('prize', basePrize);
+        fin.add('prize', basePrize, note: '${c.name} — جائزة المشاركة (المركز ${rank + 1})');
         news.insert(0, '👋 ودّعت ${c.name} من مرحلة الدوري (المركز ${rank + 1}) — جائزة المشاركة ${money1(basePrize)}');
       }
     }
@@ -3804,7 +3804,7 @@ class GameState extends ChangeNotifier {
     if (t.home == user.id) {
       final gate = clubStature * (0.3 + 0.12 * user.reputation) * (0.7 + 0.15 * user.stadium) * (c.continental ? 1.5 : 1.0);
       user.budget += gate;
-      fin.add('tickets', gate);
+      fin.add('tickets', gate, note: 'تذاكر ${c.name} (${c.roundName})');
     }
     for (final p in user.squad) {
       if (_suspBefore.contains(p) && p.suspendedMatches > 0) p.suspendedMatches--;
@@ -4318,7 +4318,7 @@ class GameState extends ChangeNotifier {
     sponsorOffers.remove(o.deal.type);
     if (o.bonus > 0) {
       user.budget += o.bonus;
-      fin.add('sponsor', o.bonus);
+      fin.add('sponsor', o.bonus, note: 'مكافأة توقيع الراعي ${o.deal.brand}');
     }
     news.insert(0, '🤝 وقّعت مع ${o.deal.brand} (${sponsorTypes[o.deal.type]}) لمدة ${o.deal.years} سنوات');
     unawaited(save());
@@ -4386,8 +4386,8 @@ class GameState extends ChangeNotifier {
     }
     if (wage >= res) {
       user.budget -= bonus + fee;
-      fin.add('renewals', bonus);
-      fin.add('agents', fee);
+      fin.add('renewals', bonus, note: 'مكافأة تجديد ${p.name}');
+      fin.add('agents', fee, note: 'عمولة وكيل ${p.name}');
       p.salary = wage;
       p.contract = years;
       p.preClub = null;

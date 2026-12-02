@@ -87,7 +87,7 @@ extension FacilitiesLogic on GameState {
     final cost = facCost(kind, lvl);
     if (cost > user.budget) return 'الميزانية غير كافية (${money1(cost)})';
     user.budget -= cost;
-    fin.add('upgrades', cost);
+    fin.add('upgrades', cost, note: 'ترقية المرافق');
     var w = facWeeks(kind, lvl);
     final ct = rng.nextInt(kContractors.length);
     // مقاول أسرع = مدة أقصر، مقاول أبطأ = أطول
@@ -111,7 +111,7 @@ extension FacilitiesLogic on GameState {
     final c = rushCost(p);
     if (c > user.budget) return 'الميزانية غير كافية (${money1(c)})';
     user.budget -= c;
-    fin.add('upgrades', c);
+    fin.add('upgrades', c, note: 'تسريع/تعزيز مشروع المرافق');
     p.left = max(1, (p.left * 0.55).ceil());
     p.rushed = true;
     news.insert(0, '⚡ سرّعت مشروع ${facNames[kind]}: يتبقى ${p.left} أسبوعاً');
@@ -131,7 +131,7 @@ extension FacilitiesLogic on GameState {
     final c = boostCost(p);
     if (c > user.budget) return 'الميزانية غير كافية (${money1(c)})';
     user.budget -= c;
-    fin.add('upgrades', c);
+    fin.add('upgrades', c, note: 'تسريع/تعزيز مشروع المرافق');
     p.left = max(1, (p.left * 0.8).ceil());
     p.boosted = true;
     news.insert(0, '👷 أضفت عمّالاً لمشروع ${facNames[kind]}: يتبقى ${p.left} أسبوعاً');
@@ -157,7 +157,7 @@ extension FacilitiesLogic on GameState {
       if (p.left > 0 && p.kind == 'stadium' && rng.nextDouble() < 0.03) {
         final extra = (p.cost * 0.08 * 10).round() / 10;
         user.budget -= extra;
-        fin.add('upgrades', extra);
+        fin.add('upgrades', extra, note: 'تكاليف إضافية لمشروع الملعب');
         news.insert(0, '💸 تجاوزت تكلفة توسعة الملعب الميزانية بمقدار ${money1(extra)}');
       }
       if (p.left <= 0) {

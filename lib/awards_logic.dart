@@ -533,7 +533,7 @@ extension SeasonCeremony on GameState {
     }
     if (total > 0) {
       user.budget += total;
-      fin.add('prize', total);
+      fin.add('prize', total, note: 'مكافآت الجوائز الفردية: ${{for (final w in myAwardWins()) kAwardInfo[w.id]!.title}.join('، ')}');
       news.insert(0, '💰 استلمت مكافآت الجوائز: ${money1(total)}');
     }
     c['paid'] = true;
