@@ -333,7 +333,7 @@ class _NatQualScreenState extends State<NatQualScreen> {
     final mine = nat.conf[gs.country];
     final cur = sel ?? (mine != null && confs.contains(mine) ? mine : (confs.isEmpty ? null : confs.first));
     return Scaffold(
-      appBar: gameBar(context, gs, 'تصفيات المنتخبات'),
+      appBar: AppBar(title: const Text('تصفيات المنتخبات')),
       body: confs.isEmpty || cur == null
           ? const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('تبدأ قرعة التصفيات مع أول نافذة دولية في سبتمبر.', textAlign: TextAlign.center, style: TextStyle(color: kMuted))))
           : ListView(padding: const EdgeInsets.all(14), children: [
