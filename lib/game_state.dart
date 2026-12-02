@@ -561,6 +561,15 @@ class GameState extends ChangeNotifier {
   bool dynPricing = true; // تسعير ديناميكي حسب الطلب
   /// السعة الحقيقية للنادي عند المستوى 1، وكل مستوى توسعة يضيف 14%
   int capacityAt(int level) => (stadiumBaseCapacity(user.name, user.reputation) * (1 + 0.14 * (level - 1)) / 100).round() * 100;
+  /// حضور مباراة فريق آخر على أرضه: سعة ملعبه الحقيقية × نسبة امتلاء تتبع سمعة الفريقين وتتفاوت من مباراة لأخرى
+  int attendanceOf(Team home, Team away) {
+    final cap = stadiumBaseCapacity(home.name, home.reputation) * (1 + 0.14 * (home.stadium - 1));
+    final h = ((home.id * 73856093) ^ (away.id * 19349663) ^ (week * 83492791)) & 0xFFFF;
+    final jitter = (h / 0xFFFF - 0.5) * 0.12;
+    final fill = (0.60 + 0.06 * home.reputation + 0.025 * (away.reputation - 3) + jitter).clamp(0.5, 0.99);
+    return (cap * fill / 10).round() * 10;
+  }
+
   /// حجم النادي التجاري: الأندية الكبرى بملاعب كبيرة تجني بثاً ورعاية أكثر (0.85 - 2.0)
   double get clubStature => sqrt(stadiumBaseCapacity(user.name, user.reputation) / 30000).clamp(0.85, 2.0).toDouble();
 
@@ -1768,9 +1777,13 @@ class GameState extends ChangeNotifier {
       return;
     }
     if (p.overall >= p.potential) return;
+    // سقف واقعي لما يكتسبه اللاعب بالتدريب في الموسم الواحد
+    final cap = p.age <= 21 ? 5 : (p.age <= 24 ? 4 : (p.age <= 29 ? 2 : 1));
+    if (p.trainGain >= cap) return;
     final base = p.age <= 24 ? 0.14 : (p.age <= 29 ? 0.06 : 0.02);
     final chance = base * (1 + 0.25 * (user.trainingLvl - 1)) * (1 + 0.1 * (staff['coach'] ?? 0)) * intensityGain[trainIntensity] * (indTrain && p.age <= 22 ? 1.25 : 1.0) * (f != null ? 1.35 : 1.0);
     if (rng.nextDouble() > chance) return;
+    p.trainGain++;
     if (p.pos == Pos.gk) {
       p.gk = min(95, p.gk + 1);
       return;
@@ -3013,6 +3026,7 @@ class GameState extends ChangeNotifier {
         }
         p.age++;
         p.contract--;
+        p.trainGain = 0;
         p.awardBoost *= 0.6;
         final played = p.apps >= 15;
         final form = p.rated == 0 ? 0 : (p.avgRating >= 7.3 ? 1 : (p.avgRating <= 6.2 && played ? -1 : 0));

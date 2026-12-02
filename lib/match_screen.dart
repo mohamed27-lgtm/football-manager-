@@ -227,7 +227,7 @@ class _MatchScreenState extends State<MatchScreen> {
     final s = sim;
     final gs = widget.gs;
     final venue = s.home.team.venue ?? 'ملعب ${s.home.team.name}';
-    final att = s.home.team == gs.user ? gs.attendance : ((12000 + 8000 * s.home.team.stadium) * 0.8).round();
+    final att = s.home.team == gs.user ? gs.attendance : gs.attendanceOf(s.home.team, s.away.team);
     final hp = (s.home.poss + s.away.poss) == 0 ? 50 : (100 * s.home.poss / (s.home.poss + s.away.poss)).round();
     Widget side(Team t) => Expanded(
           child: Column(children: [

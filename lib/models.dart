@@ -65,6 +65,7 @@ class Player {
   int loanRole = 1, loanApps = 0, loanMins = 0, loanGoals = 0; // 0 بديل، 1 مشارك، 2 أساسي
   int adapt = 0; // أسابيع التأقلم مع بلد/دوري جديد
   double load = 0; // إرهاق تراكمي 0..100 (دقائق اللعب المتواصلة)
+  int trainGain = 0; // نقاط اكتسبها بالتدريب هذا الموسم (سقف واقعي حسب العمر)
   int suspendedMatches = 0;
   int goals = 0, assists = 0, apps = 0, yellows = 0;
   double ratingSum = 0;
@@ -208,7 +209,18 @@ class Player {
   /// القيمة السوقية المعلنة: المنشورة آخر مرة، أو الحية إن لم تُنشر بعد
   double get value => pub ?? liveValue;
 
-  void publishValue() => pub = pendingValue;
+  /// ينشر القيمة الجديدة بتغيّر تدريجي كما في Transfermarkt: لا قفزات جنونية في تحديث واحد،
+  /// ومن لم يشارك في أي مباراة لا ترتفع قيمته أكثر من 15%
+  void publishValue() {
+    final n = pendingValue;
+    final old = pub;
+    if (old == null) {
+      pub = n;
+      return;
+    }
+    final up = recent.isEmpty ? 1.15 : 1.6;
+    pub = max(0.1, ((n.clamp(old * 0.6, old * up)) * 10).round() / 10);
+  }
 
   /// عقد قصير يخفّض القيمة (قرب الرحيل المجاني)، وعقد طويل يرفعها قليلاً
   double get _contractF => contract <= 0 ? 0.5 : contract == 1 ? 0.82 : contract == 2 ? 0.95 : contract >= 4 ? 1.05 : 1.0;
@@ -249,6 +261,7 @@ class Player {
         'goals': goals,
         'ast': assists,
         'apps': apps,
+        if (trainGain > 0) 'tg': trainGain,
         'yel': yellows,
         'photo': photo,
         'free': free,
@@ -301,6 +314,7 @@ class Player {
         ..goals = j['goals'] as int
         ..assists = j['ast'] as int
         ..apps = j['apps'] as int
+        ..trainGain = (j['tg'] as int?) ?? 0
         ..yellows = j['yel'] as int
         ..photo = j['photo'] as String?
         ..free = (j['free'] as bool?) ?? false

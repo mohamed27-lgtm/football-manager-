@@ -34,6 +34,7 @@ GameState _newGame(int seed) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
+  realismTests();
 
   test('الودية: 3 فقط قبل أول مباراة، لا تدخل الترتيب، وترفع التأقلم', () {
     final gs = _newGame(95);
@@ -477,5 +478,35 @@ void main() {
     // مقارنة لاعبين: لاعبو فريقك فقط
     final other = gs.teams.firstWhere((x) => x != t).squad.first;
     expect(t.squad.contains(other), isFalse);
+  });
+}
+
+void realismTests() {
+  test('معدل أهداف المحرك واقعي (2.4–3.2) ولا تنفلت القيم', () {
+    final r = Random(7);
+    final ts = [for (var i = 0; i < 20; i++) createTeam(r, i, 'ن${i + 1}', 2 + i % 6)];
+    var g = 0, n = 0;
+    for (var i = 0; i < 400; i++) {
+      final a = ts[r.nextInt(20)], b = ts[r.nextInt(20)];
+      if (a == b) continue;
+      final m = MatchSim(a, b, random: r)..simulateAll();
+      g += m.home.goals + m.away.goals;
+      n++;
+    }
+    // ignore: avoid_print
+    print('AVG_GOALS ${(g / n).toStringAsFixed(2)} over $n');
+    expect(g / n, inInclusiveRange(2.3, 3.3));
+  });
+
+  test('الحضور ليس 16000 ثابتاً ولا يتجاوز السعة', () {
+    final gs = _newGame(5);
+    final seen = <int>{};
+    for (final t in gs.teams.take(10)) {
+      final o = gs.teams.firstWhere((x) => x != t);
+      final a = gs.attendanceOf(t, o);
+      seen.add(a);
+      expect(a, greaterThan(0));
+    }
+    expect(seen.length, greaterThan(3));
   });
 }

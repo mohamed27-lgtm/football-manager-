@@ -140,7 +140,17 @@ extension WorldLeagues on GameState {
   }
 
   /// لعب مباراة بنموذج بواسون من قوة الفريقين
-  (int, int) _fastScore(double sh, double sa) {
+  /// متوسط الأهداف الواقعي للمباراة في كل دوري (موسم 2022-23 تقريباً)
+  static const leagueGoalAvg = <int, double>{
+    39: 3.2, 40: 2.5, 41: 2.5, 61: 2.8, 62: 2.5, 78: 3.15, 79: 3.1, 80: 2.9, 135: 2.5, 136: 2.3, 140: 2.5, 141: 2.1,
+    88: 3.3, 89: 3.3, 94: 2.5, 95: 2.2, 144: 2.8, 145: 2.7, 203: 3.0, 204: 2.7, 197: 2.2, 207: 3.2, 208: 3.1,
+    218: 3.1, 219: 3.0, 179: 2.8, 180: 2.7, 103: 3.1, 113: 2.9, 114: 2.8, 119: 3.0, 120: 3.0, 106: 2.6, 345: 2.7,
+    333: 2.5, 235: 2.6, 128: 2.1, 129: 1.9, 71: 2.4, 72: 2.1, 253: 3.0, 255: 2.8, 262: 2.7, 263: 2.5,
+    307: 3.0, 308: 2.7, 301: 3.0, 305: 3.2, 292: 2.7, 98: 2.6, 169: 2.7, 233: 2.1, 200: 1.9, 201: 1.8,
+    186: 1.9, 202: 1.9,
+  };
+
+  (int, int) _fastScore(double sh, double sa, [int? lid]) {
     int pois(double lam) {
       final l = exp(-lam);
       var k = 0;
@@ -153,7 +163,8 @@ extension WorldLeagues on GameState {
     }
 
     final d = (sh - sa) / 24.0;
-    return (pois(1.4 * exp(d) * 1.08), pois(1.15 * exp(-d)));
+    final k = (leagueGoalAvg[lid] ?? 2.7) / 2.7;
+    return (pois(1.4 * exp(d) * 1.08 * k), pois(1.15 * exp(-d) * k));
   }
 
   /// فرق الدوري بلاعبيه الحقيقيين (تُبنى مرة واحدة في الجلسة؛ تعود للتبسيط إن لم تتوفر البيانات)
@@ -239,7 +250,7 @@ extension WorldLeagues on GameState {
       var (gh, ga) = (-1, -1);
       final th = ts?[l.names[a]], ta = ts?[l.names[b]];
       if (th != null && ta != null) (gh, ga) = _engineScore(th, ta);
-      if (gh < 0) (gh, ga) = _fastScore(l.str[a], l.str[b]);
+      if (gh < 0) (gh, ga) = _fastScore(l.str[a], l.str[b], l.id);
       void put(int t, int f, int ag) {
         final s = l.st[t];
         s[0]++;
@@ -306,7 +317,7 @@ extension WorldLeagues on GameState {
       _restWorld({a: th, b: tb});
       (gh, ga) = _engineScore(th, tb);
     }
-    if (gh < 0) (gh, ga) = _fastScore(sa, sb);
+    if (gh < 0) (gh, ga) = _fastScore(sa, sb, l.id);
     var pens = 0;
     if (gh == ga) pens = rng.nextDouble() < 0.5 + (sa - sb) / 120 ? 1 : 2;
     return (gh, ga, pens);
@@ -368,7 +379,7 @@ extension WorldLeagues on GameState {
       final next = <int>[];
       for (var i = 0; i + 1 < alive.length; i += 2) {
         final a = alive[i], b = alive[i + 1];
-        var (gh, ga) = _fastScore(l.str[a], l.str[b]);
+        var (gh, ga) = _fastScore(l.str[a], l.str[b], l.id);
         if (gh == ga) {
           gh = rng.nextDouble() < 0.5 + (l.str[a] - l.str[b]) / 100 ? 1 : 0;
           ga = 1 - gh;
