@@ -38,6 +38,7 @@ void main() {
   realismTests();
   foldTests();
   rivalTests();
+  awardLuckTests();
   awardTests();
 
   test('الودية: 3 فقط قبل أول مباراة، لا تدخل الترتيب، وترفع التأقلم', () {
@@ -585,5 +586,31 @@ void rivalTests() {
     expect(a.pressing, 2);
     expect(b.defLine, 0);
     expect(b.mentality, lessThan(a.mentality));
+  });
+}
+
+void awardLuckTests() {
+  test('جوائز التصويت: ثابتة للموسم وتنوّع الفائزين بين المواسم', () {
+    final gs = _newGame(41);
+    for (final t in gs.teams) {
+      for (final p in t.squad) {
+        p.apps = 30;
+        p.goals = Random(p.id).nextInt(20);
+      }
+    }
+    final a = gs.ceremonyForTest();
+    final b = gs.ceremonyForTest();
+    String w(Map<String, dynamic> c, String id) {
+      final aw = (c['a'] as List).cast<Map>().firstWhere((x) => x['id'] == id);
+      return '${((aw['nom'] as List).first as Map)['id']}';
+    }
+    expect(w(a, 'bd'), w(b, 'bd'));
+    // عبر مواسم مختلفة لا يفوز دائماً نفس الترتيب الإحصائي
+    final winners = <String>{};
+    for (var sn = 1; sn <= 12; sn++) {
+      gs.season = sn;
+      winners.add(w(gs.ceremonyForTest(), 'bd'));
+    }
+    expect(winners.length, greaterThan(1));
   });
 }
