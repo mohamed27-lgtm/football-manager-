@@ -359,6 +359,10 @@ class NatState {
   final Map<String, double> start = {}; // نقاط بداية الموسم لإظهار التغيّر
   final Map<String, String> conf = {};
   final Map<String, int> qp = {}, qgd = {}; // نتائج مباريات التصفيات للموسم
+  /// مجموعات التصفيات الرسمية لكل اتحاد (4 منتخبات أو 3، ذهاب وإياب = 6 جولات)، وموسمها وعدد جولاتها المنتهية
+  final Map<String, List<List<String>>> qg = {};
+  int qSeason = 0, qRound = 0;
+  static const qRounds = 6;
   final List<NatTour> history = [];
   /// سجل المباريات الدولية (تصفيات/ودية): [موسم، جولة، أ، ب، أهداف أ، أهداف ب، النوع 0 تصفيات/1 ودية]
   final List<List<dynamic>> log = [];
@@ -501,6 +505,86 @@ class NatState {
     qp.clear();
     qgd.clear();
     winDone.clear();
+    qRound = 0;
+  }
+
+  /// قرعة التصفيات: لكل اتحاد مجموعات من 4 (أو 3) بأوعية حسب التصنيف
+  void drawQualifiers(Random rng, int season) {
+    qg.clear();
+    qSeason = season;
+    qRound = 0;
+    final byConf = <String, List<String>>{};
+    conf.forEach((nm, c) => byConf.putIfAbsent(c, () => []).add(nm));
+    byConf.forEach((c, l) {
+      if (l.length < 3) return;
+      l.sort((a, b) => pts[b]!.compareTo(pts[a]!));
+      final ng = (l.length / 4).ceil();
+      final groups = List.generate(ng, (_) => <String>[]);
+      for (var s = 0; s < l.length; s += ng) {
+        final pot = l.sublist(s, min(l.length, s + ng))..shuffle(rng);
+        for (var j = 0; j < pot.length; j++) {
+          groups[j].add(pot[j]);
+        }
+      }
+      qg[c] = groups;
+    });
+  }
+
+  /// جدول جولة [r] (0–5) لمجموعة: طريقة الدائرة؛ الجولات 3–5 هي الإياب بعكس الأرض
+  static List<(String, String)> groupRound(List<String> g, int r) {
+    final t = <String?>[...g];
+    if (t.length.isOdd) t.add(null);
+    final n = t.length;
+    final first = r % (n - 1);
+    final leg2 = r >= n - 1;
+    final arr = [t[0], ...t.sublist(1)];
+    final rot = [arr[0], ...[for (var i = 1; i < n; i++) arr[1 + (i - 1 + (n - 1) - first) % (n - 1)]]];
+    final out = <(String, String)>[];
+    for (var i = 0; i < n ~/ 2; i++) {
+      final a = rot[i], b = rot[n - 1 - i];
+      if (a == null || b == null) continue;
+      out.add(leg2 ? (b, a) : (a, b));
+    }
+    return out;
+  }
+
+  /// ترتيب مجموعة التصفيات من سجل مباريات الموسم: [لعب، ف، ت، خ، له، عليه، نقاط]
+  Map<String, List<int>> groupTable(List<String> g) {
+    final rows = {for (final n in g) n: [0, 0, 0, 0, 0, 0, 0]};
+    for (final l in log) {
+      if (l[0] != qSeason || l[6] != 0) continue;
+      final a = l[2] as String, b = l[3] as String;
+      if (!rows.containsKey(a) || !rows.containsKey(b)) continue;
+      final ag = l[4] as int, bg = l[5] as int;
+      for (final s in [(a, ag, bg), (b, bg, ag)]) {
+        final r = rows[s.$1]!;
+        r[0]++;
+        r[4] += s.$2;
+        r[5] += s.$3;
+        if (s.$2 > s.$3) {
+          r[1]++;
+          r[6] += 3;
+        } else if (s.$2 == s.$3) {
+          r[2]++;
+          r[6]++;
+        } else {
+          r[3]++;
+        }
+      }
+    }
+    return rows;
+  }
+
+  List<String> sortedGroup(List<String> g) {
+    final t = groupTable(g);
+    return [...g]..sort((a, b) {
+        final c = t[b]![6].compareTo(t[a]![6]);
+        if (c != 0) return c;
+        final d = (t[b]![4] - t[b]![5]).compareTo(t[a]![4] - t[a]![5]);
+        if (d != 0) return d;
+        final e = t[b]![4].compareTo(t[a]![4]);
+        return e != 0 ? e : pts[b]!.compareTo(pts[a]!);
+      });
   }
 
   /// نافذة دولية (0 سبتمبر، 1 أكتوبر، 2 نوفمبر، 3 مارس، 4 يونيو): جولة تصفيات رسمية داخل الاتحاد (0–3)
@@ -522,14 +606,18 @@ class NatState {
       }
     }
 
-    if (wid <= 3) {
-      final byConf = <String, List<String>>{};
-      conf.forEach((nm, c) => byConf.putIfAbsent(c, () => []).add(nm));
-      for (final l in byConf.values) {
-        final x = [...l]..shuffle(rng);
-        for (var i = 0; i + 1 < x.length; i += 2) {
-          play(x[i], x[i + 1], true);
+    if (wid <= 2) {
+      if (qg.isEmpty || qSeason != season) drawQualifiers(rng, season);
+      // نافذة = جولتان من التصفيات (6 جولات في سبتمبر وأكتوبر ونوفمبر)
+      for (var k = 0; k < 2 && qRound < qRounds; k++) {
+        for (final groups in qg.values) {
+          for (final g in groups) {
+            for (final m in groupRound(g, qRound)) {
+              play(m.$1, m.$2, true);
+            }
+          }
         }
+        qRound++;
       }
     }
     if (wid != 1) {
@@ -566,6 +654,32 @@ class NatState {
 
   /// أفضل منتخبات اتحاد في التصفيات (النقاط ثم فارق الأهداف ثم تصنيف فيفا)
   List<String> qualifiers(Iterable<String> confs, int n, {Set<String> exclude = const {}}) {
+    // مجموعات التصفيات: أولاً أبطال المجموعات، ثم الثواني، ... وفي كل فئة الأفضل نقاطاً بالمباراة ثم فارق الأهداف
+    final posOf = <String, int>{}, ppg = <String, double>{}, gdpg = <String, double>{};
+    for (final c in confs) {
+      for (final g in qg[c] ?? const <List<String>>[]) {
+        final t = groupTable(g);
+        final s = sortedGroup(g);
+        for (var i = 0; i < s.length; i++) {
+          final r = t[s[i]]!;
+          posOf[s[i]] = i;
+          ppg[s[i]] = r[0] == 0 ? 0 : r[6] / r[0];
+          gdpg[s[i]] = r[0] == 0 ? 0 : (r[4] - r[5]) / r[0];
+        }
+      }
+    }
+    if (posOf.isNotEmpty) {
+      final l = [for (final e in conf.entries) if (confs.contains(e.value) && !exclude.contains(e.key)) e.key]
+        ..sort((a, b) {
+          final pa = posOf[a] ?? 9, pb = posOf[b] ?? 9;
+          if (pa != pb) return pa.compareTo(pb);
+          final c = (ppg[b] ?? 0).compareTo(ppg[a] ?? 0);
+          if (c != 0) return c;
+          final d = (gdpg[b] ?? 0).compareTo(gdpg[a] ?? 0);
+          return d != 0 ? d : pts[b]!.compareTo(pts[a]!);
+        });
+      return l.take(n).toList();
+    }
     final l = [for (final e in conf.entries) if (confs.contains(e.value) && !exclude.contains(e.key)) e.key]
       ..sort((a, b) {
         final c = (qp[b] ?? 0).compareTo(qp[a] ?? 0);

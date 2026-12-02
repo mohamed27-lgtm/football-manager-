@@ -943,6 +943,11 @@ class GameState extends ChangeNotifier {
       for (final e in ((nj['qgd'] as Map?) ?? const {}).entries) {
         nat.qgd[e.key as String] = e.value as int;
       }
+      for (final e in ((nj['qg'] as Map?) ?? const {}).entries) {
+        nat.qg[e.key as String] = [for (final g in e.value as List) (g as List).cast<String>()];
+      }
+      nat.qSeason = (nj['qs'] as int?) ?? 0;
+      nat.qRound = (nj['qr'] as int?) ?? 0;
       nat.winDone.addAll(((nj['wd'] as List?) ?? const []).cast<int>());
       for (final e in ((nj['pub'] as Map?) ?? const {}).entries) {
         nat.pub[e.key as String] = (e.value as num).toDouble();
@@ -1132,7 +1137,7 @@ class GameState extends ChangeNotifier {
         'so': sellOns,
         'ppn': pointsPenaltyNext,
         'cups': {'dom': domestic!.toJson(), 'con': continental!.toJson(), 'eur': europa?.toJson(), 'uecl': conference?.toJson(), 'sup': superCup?.toJson(), 'esup': euroSuper?.toJson(), 'cwc': cwc?.toJson(), 'ic': ic?.toJson()},
-        'nat': {'pts': nat.pts, 'start': nat.start, 'cur': nat.cur, 'past': nat.past, 'log': nat.log, 'qp': nat.qp, 'qgd': nat.qgd, 'wd': nat.winDone.toList(), 'pub': nat.pub, 'prk': nat.prevRk, 'pd': nat.pubDate, 'pr': nat.pendRel, 'hist': [for (final t in nat.history) t.toJson()]},
+        'nat': {'pts': nat.pts, 'start': nat.start, 'cur': nat.cur, 'past': nat.past, 'log': nat.log, 'qp': nat.qp, 'qgd': nat.qgd, 'qg': nat.qg, 'qs': nat.qSeason, 'qr': nat.qRound, 'wd': nat.winDone.toList(), 'pub': nat.pub, 'prk': nat.prevRk, 'pd': nat.pubDate, 'pr': nat.pendRel, 'hist': [for (final t in nat.history) t.toJson()]},
         'cp': clubPts,
         'crk': clubRkBase,
         'cc': contChamps,

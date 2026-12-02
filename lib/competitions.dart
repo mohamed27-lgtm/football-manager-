@@ -215,6 +215,20 @@ class _CompetitionsViewState extends State<CompetitionsView> {
             ),
           ),
           const SizedBox(height: 14),
+          GestureDetector(
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NatQualScreen(gs: gs))),
+            child: Container(
+              height: 50,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: kPrimary.withOpacity(0.12), borderRadius: BorderRadius.circular(14), border: Border.all(color: kPrimary.withOpacity(0.5))),
+              child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(Icons.flag_rounded, color: kPrimary),
+                SizedBox(width: 8),
+                Text('تصفيات المنتخبات (المجموعات)', style: TextStyle(color: kPrimary, fontWeight: FontWeight.w900)),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 14),
           head('بطولات المنتخبات'),
           grid([
             for (final d in kNatTours)

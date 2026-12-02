@@ -1,5 +1,12 @@
 // ملف مُولَّد: ترجمات النصوص (العربية → English / Français / Español)
 const Map<String, List<String>> kTr = {
+  "تصفيات المنتخبات": ["National team qualifiers", "Qualifications des sélections", "Clasificatorias de selecciones"],
+  "تصفيات المنتخبات (المجموعات)": ["National qualifiers (groups)", "Qualifications (groupes)", "Clasificatorias (grupos)"],
+  "تبدأ قرعة التصفيات مع أول نافذة دولية في سبتمبر.": ["The qualifiers draw happens with the first international window in September.", "Le tirage a lieu avec la première fenêtre internationale en septembre.", "El sorteo se realiza con la primera ventana internacional de septiembre."],
+  "مجموعات من 4 (أو 3) منتخبات ذهاباً وإياباً. يتأهل أبطال المجموعات أولاً ثم الثواني حسب عدد مقاعد كل اتحاد في البطولة.": ["Groups of 4 (or 3) teams, home and away. Group winners qualify first, then runners-up, based on each confederation's slots.", "Groupes de 4 (ou 3), aller-retour. Les premiers se qualifient d'abord, puis les deuxièmes selon les places de chaque confédération.", "Grupos de 4 (o 3), ida y vuelta. Clasifican primero los líderes y luego los segundos según los cupos de cada confederación."],
+  "أوروبا (يويفا)": ["Europe (UEFA)", "Europe (UEFA)", "Europa (UEFA)"],
+  "أفريقيا (كاف)": ["Africa (CAF)", "Afrique (CAF)", "África (CAF)"],
+  "كونكاكاف": ["CONCACAF", "CONCACAF", "CONCACAF"],
   "اتفاق ما قبل العقد": ["Pre-contract agreement", "Pré-contrat", "Precontrato"],
   "شدة الهجوم عبر المباراة": ["Attacking intensity through the match", "Intensité offensive au fil du match", "Intensidad ofensiva durante el partido"],
   "عدد التسديدات في كل 15 دقيقة": ["Shots in each 15-minute period", "Tirs par tranche de 15 minutes", "Tiros en cada tramo de 15 minutos"],

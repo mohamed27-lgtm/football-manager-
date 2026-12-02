@@ -304,3 +304,99 @@ class _NatTourScreenState extends State<NatTourScreen> {
     );
   }
 }
+
+/// تصفيات المنتخبات: مجموعات كل اتحاد قاري بجداولها وجولاتها (ذهاب وإياب)
+class NatQualScreen extends StatefulWidget {
+  final GameState gs;
+  const NatQualScreen({super.key, required this.gs});
+  @override
+  State<NatQualScreen> createState() => _NatQualScreenState();
+}
+
+class _NatQualScreenState extends State<NatQualScreen> {
+  static const _names = {
+    'uefa': 'أوروبا (يويفا)',
+    'caf': 'أفريقيا (كاف)',
+    'afc': 'آسيا',
+    'conmebol': 'أمريكا الجنوبية',
+    'concacaf': 'كونكاكاف',
+    'ofc': 'أوقيانوسيا',
+  };
+  String? sel;
+
+  @override
+  Widget build(BuildContext context) {
+    final gs = widget.gs;
+    gs.ensureNat();
+    final nat = gs.nat;
+    final confs = [for (final c in _names.keys) if (nat.qg.containsKey(c)) c];
+    final mine = nat.conf[gs.country];
+    final cur = sel ?? (mine != null && confs.contains(mine) ? mine : (confs.isEmpty ? null : confs.first));
+    return Scaffold(
+      appBar: gameBar(context, gs, 'تصفيات المنتخبات'),
+      body: confs.isEmpty || cur == null
+          ? const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('تبدأ قرعة التصفيات مع أول نافذة دولية في سبتمبر.', textAlign: TextAlign.center, style: TextStyle(color: kMuted))))
+          : ListView(padding: const EdgeInsets.all(14), children: [
+              Text('تصفيات موسم ${nat.qSeason} • الجولة ${nat.qRound} من ${NatState.qRounds}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+              const SizedBox(height: 4),
+              const Text('مجموعات من 4 (أو 3) منتخبات ذهاباً وإياباً. يتأهل أبطال المجموعات أولاً ثم الثواني حسب عدد مقاعد كل اتحاد في البطولة.', style: TextStyle(color: kMuted, fontSize: 12.5, height: 1.5)),
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  for (final c in confs)
+                    GestureDetector(
+                      onTap: () => setState(() => sel = c),
+                      child: Container(
+                        margin: const EdgeInsetsDirectional.only(end: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(color: c == cur ? const Color(0xFF15233D) : kCard, borderRadius: BorderRadius.circular(20), border: Border.all(color: kLine)),
+                        child: Text(_names[c]!, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: c == cur ? Colors.white : kMuted)),
+                      ),
+                    ),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              for (var gi = 0; gi < nat.qg[cur]!.length; gi++) _group(nat, nat.qg[cur]![gi], gi, gs.country),
+            ]),
+    );
+  }
+
+  Widget _group(NatState nat, List<String> g, int gi, String my) {
+    final t = nat.groupTable(g);
+    final order = nat.sortedGroup(g);
+    final hasMine = g.contains(my);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(14), border: Border.all(color: hasMine ? _gold : kLine)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        Container(
+          color: kCard2,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(children: [
+            Expanded(child: Text('المجموعة ${gi + 1}', style: const TextStyle(fontWeight: FontWeight.w900))),
+            for (final h in const ['لعب', 'ف', 'ت', 'خ', '+/-', 'ن']) SizedBox(width: 34, child: Text(h, textAlign: TextAlign.center, style: const TextStyle(color: kMuted, fontSize: 12, fontWeight: FontWeight.w800))),
+          ]),
+        ),
+        for (var i = 0; i < order.length; i++)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: i == 0 ? _green.withOpacity(0.14) : (i == 1 ? _green.withOpacity(0.06) : null),
+              border: const Border(top: BorderSide(color: kLine)),
+            ),
+            child: Row(children: [
+              Expanded(child: Row(mainAxisSize: MainAxisSize.min, children: [
+                FlagBadge(order[i], size: 24),
+                const SizedBox(width: 8),
+                Flexible(child: Text(order[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: order[i] == my ? FontWeight.w900 : FontWeight.w700, fontSize: 13.5))),
+              ])),
+              for (final v in [t[order[i]]![0], t[order[i]]![1], t[order[i]]![2], t[order[i]]![3], t[order[i]]![4] - t[order[i]]![5], t[order[i]]![6]])
+                SizedBox(width: 34, child: Text('$v', textAlign: TextAlign.center, style: const TextStyle(fontSize: 13))),
+            ]),
+          ),
+      ]),
+    );
+  }
+}

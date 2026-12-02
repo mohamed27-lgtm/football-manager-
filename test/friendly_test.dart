@@ -14,6 +14,7 @@ import 'package:football_manager/countries.dart';
 import 'package:football_manager/flags.dart';
 import 'package:football_manager/i18n.dart' show foldLatin;
 import 'package:football_manager/last_match.dart';
+import 'package:football_manager/world.dart';
 
 List<Team> _pool(Random r, int base, int n, String tag) => [for (var i = 0; i < n; i++) createTeam(r, base + i, '$tag ${i + 1}', 3 + i % 5)];
 
@@ -43,6 +44,7 @@ void main() {
   planTests();
   analysisTests();
   offerTests();
+  qualTests();
   awardTests();
 
   test('الودية: 3 فقط قبل أول مباراة، لا تدخل الترتيب، وترفع التأقلم', () {
@@ -699,5 +701,42 @@ void offerTests() {
     a.contract = 5;
     final dear = List.generate(30, (_) => gs.bidForTest(a)).reduce((x, y) => x + y) / 30;
     expect(cheap, lessThan(dear));
+  });
+}
+
+void qualTests() {
+  test('تصفيات المنتخبات: مجموعات ذهاباً وإياباً وأبطال المجموعات يتأهلون أولاً', () {
+    final nat = NatState();
+    nat.init([for (var i = 0; i < 14; i++) ('منتخب$i', 'E')], Random(1));
+    for (final n in nat.pts.keys) {
+      nat.pts[n] = 1500.0 - nat.pts.keys.toList().indexOf(n) * 10;
+    }
+    final rng = Random(2);
+    nat.drawQualifiers(rng, 1);
+    final groups = nat.qg['uefa']!;
+    expect(groups.fold<int>(0, (a, g) => a + g.length), 14);
+    expect(groups.every((g) => g.length == 3 || g.length == 4), isTrue);
+    for (final g in groups) {
+      final seen = <String>{};
+      for (var r = 0; r < NatState.qRounds; r++) {
+        final used = <String>{};
+        for (final m in NatState.groupRound(g, r)) {
+          expect(used.add(m.$1) && used.add(m.$2), isTrue);
+          seen.add('${m.$1}-${m.$2}');
+        }
+      }
+      expect(seen.length, g.length * (g.length - 1));
+    }
+    for (final w in [0, 1, 2]) {
+      nat.playWindow(w, rng, (_) => 0, 1);
+    }
+    expect(nat.qRound, NatState.qRounds);
+    for (final g in groups) {
+      final t = nat.groupTable(g);
+      expect(t.values.every((r) => r[0] == (g.length - 1) * 2), isTrue);
+    }
+    final q = nat.qualifiers(['uefa'], groups.length);
+    expect(q.length, groups.length);
+    expect(q.toSet(), {for (final g in groups) nat.sortedGroup(g).first});
   });
 }
