@@ -135,7 +135,11 @@ class PitchView extends StatelessWidget {
   final CustomPainter? under;
   final List<Widget> Function(double w, double h)? over;
   final bool showRoles;
-  const PitchView({super.key, required this.team, this.onTap, this.under, this.over, this.showRoles = false});
+
+  /// سحب وإفلات لاعب على آخر (تبديل مباشر) واللاعب المحدد بالضغط
+  final void Function(int idx, Player p)? onDrop;
+  final Player? selected;
+  const PitchView({super.key, required this.team, this.onTap, this.under, this.over, this.showRoles = false, this.onDrop, this.selected});
 
   @override
   Widget build(BuildContext context) {
@@ -162,13 +166,7 @@ class PitchView extends StatelessWidget {
             if (idx >= team.lineup.length) continue;
             final p = team.lineup[idx];
             final x = (i + 1) / (g.$3 + 1);
-            nodes.add(Positioned(
-              left: x * w - nodeW / 2,
-              top: g.$1 * h - 26,
-              width: nodeW,
-              child: GestureDetector(
-                onTap: onTap == null ? null : () => onTap!(idx),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
+            final face = Column(mainAxisSize: MainAxisSize.min, children: [
                   Container(
                     width: 36,
                     height: 36,
@@ -193,8 +191,32 @@ class PitchView extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 10,
                             color: p.fitness < 70 ? const Color(0xFFFF8A65) : Colors.white70)),
-                ]),
-              ),
+            ]);
+            Widget node = face;
+            if (onDrop != null) {
+              node = DragTarget<Player>(
+                onWillAcceptWithDetails: (d) => d.data != p,
+                onAcceptWithDetails: (d) => onDrop!(idx, d.data),
+                builder: (ctx, cand, rej) => Draggable<Player>(
+                  data: p,
+                  feedback: Material(color: Colors.transparent, child: SizedBox(width: nodeW, child: Transform.scale(scale: 1.15, child: face))),
+                  childWhenDragging: Opacity(opacity: 0.35, child: face),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      color: selected == p ? const Color(0x55FFEB3B) : Colors.transparent,
+                      border: cand.isNotEmpty ? Border.all(color: const Color(0xFF1FA58A), width: 2) : (selected == p ? Border.all(color: const Color(0xFFFFEB3B), width: 1.5) : null),
+                    ),
+                    child: face,
+                  ),
+                ),
+              );
+            }
+            nodes.add(Positioned(
+              left: x * w - nodeW / 2,
+              top: g.$1 * h - 26,
+              width: nodeW,
+              child: GestureDetector(onTap: onTap == null ? null : () => onTap!(idx), child: node),
             ));
           }
         }
@@ -401,6 +423,124 @@ Widget _lineHandle(double w, double h, double y, Color col, String label, List<d
   );
 }
 
+/// تعديل التشكيلة بسلاسة: سحب لاعب من البدلاء إلى الملعب (أو بين لاعبين)، أو اضغط لاعباً ثم الآخر
+class LineupEditor extends StatefulWidget {
+  final GameState gs;
+  const LineupEditor({super.key, required this.gs});
+  @override
+  State<LineupEditor> createState() => _LineupEditorState();
+}
+
+class _LineupEditorState extends State<LineupEditor> {
+  Player? sel;
+
+  void _swap(int idx, Player p) {
+    if (!p.available) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اللاعب غير متاح (مصاب أو موقوف)')));
+      return;
+    }
+    widget.gs.putInLineup(idx, p);
+    setState(() => sel = null);
+  }
+
+  void _tapPitch(int i) {
+    final t = widget.gs.user;
+    final p = t.lineup[i];
+    final s = sel;
+    if (s == null) {
+      setState(() => sel = p);
+    } else if (s == p) {
+      setState(() => sel = null);
+    } else {
+      _swap(i, s);
+    }
+  }
+
+  void _tapBench(Player b) {
+    final t = widget.gs.user;
+    final s = sel;
+    if (s != null && t.lineup.contains(s)) {
+      _swap(t.lineup.indexOf(s), b);
+    } else {
+      setState(() => sel = identical(s, b) ? null : b);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(listenable: widget.gs, builder: (context, _) => _body(context));
+
+  Widget _body(BuildContext context) {
+    final gs = widget.gs, t = gs.user;
+    final bench = t.squad.where((p) => !t.lineup.contains(p)).toList()..sort((a, b) => b.effective.compareTo(a.effective));
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      PitchView(
+        team: t,
+        showRoles: true,
+        selected: sel,
+        under: TacticsOverlayPainter(t),
+        onTap: _tapPitch,
+        onDrop: _swap,
+        over: (w, h) => [
+          _lineHandle(w, h, _kDefY[t.defLine.clamp(0, 2)], const Color(0xFFFFEB3B), 'خط الدفاع', _kDefY, gs.setDefLine),
+          _lineHandle(w, h, _kPressY[t.pressing.clamp(0, 2)], const Color(0xFFFF8A65), 'الضغط', _kPressY, gs.setPressing, right: true),
+        ],
+      ),
+      const SizedBox(height: 8),
+      const Text('البدلاء', style: TextStyle(fontWeight: FontWeight.w900)),
+      const SizedBox(height: 6),
+      SizedBox(
+        height: 84,
+        child: ListView(scrollDirection: Axis.horizontal, children: [
+          for (final b in bench)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: _benchChip(b),
+            ),
+        ]),
+      ),
+      const SizedBox(height: 4),
+      const Text('اسحب لاعباً من البدلاء إلى لاعب في الملعب لتبديله، أو اضغط الاثنين • اسحب المقبضين الجانبيين لتحريك خط الدفاع وحدّ الضغط', textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 12)),
+      const SizedBox(height: 4),
+      const Text('أبيض: تمريرات قصيرة • أصفر متقطع: تمريرات مباشرة • أحمر: منطقة الضغط • أزرق: ممرات العرض', textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 11)),
+    ]);
+  }
+
+  Widget _benchChip(Player b) {
+    final isSel = identical(sel, b);
+    final face = Opacity(
+      opacity: b.available ? 1 : 0.4,
+      child: Container(
+        width: 68,
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        decoration: BoxDecoration(
+          color: isSel ? const Color(0x33FFEB3B) : kCard,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: isSel ? const Color(0xFFFFEB3B) : kLine),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: posColor(b.pos), border: Border.all(color: Colors.white, width: 2)),
+            child: Text('${b.overall}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Colors.white)),
+          ),
+          const SizedBox(height: 3),
+          Text(b.name.split(' ').last, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+          Text(b.available ? '${b.fitness.round()}%' : 'غير متاح', style: TextStyle(fontSize: 9.5, color: b.available ? kMuted : const Color(0xFFE5533D))),
+        ]),
+      ),
+    );
+    if (!b.available) return face;
+    return Draggable<Player>(
+      data: b,
+      feedback: Material(color: Colors.transparent, child: Transform.scale(scale: 1.1, child: face)),
+      childWhenDragging: Opacity(opacity: 0.35, child: face),
+      child: GestureDetector(onTap: () => _tapBench(b), child: face),
+    );
+  }
+}
+
 class TacticsTab extends StatelessWidget {
   final GameState gs;
   const TacticsTab({super.key, required this.gs});
@@ -421,23 +561,7 @@ class TacticsTab extends StatelessWidget {
               label: const Text('اختيار تلقائي'),
             ),
           ]),
-          ListenableBuilder(
-            listenable: gs,
-            builder: (context, _) => PitchView(
-              team: t,
-              showRoles: true,
-              under: TacticsOverlayPainter(t),
-              onTap: (i) => pickPlayerForSlot(context, gs, i),
-              over: (w, h) => [
-                _lineHandle(w, h, _kDefY[t.defLine.clamp(0, 2)], const Color(0xFFFFEB3B), 'خط الدفاع', _kDefY, gs.setDefLine),
-                _lineHandle(w, h, _kPressY[t.pressing.clamp(0, 2)], const Color(0xFFFF8A65), 'الضغط', _kPressY, gs.setPressing, right: true),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text('اضغط على أي لاعب لتغييره • اسحب المقبضين الجانبيين لتحريك خط الدفاع وحدّ الضغط', textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 12)),
-          const SizedBox(height: 4),
-          const Text('أبيض: تمريرات قصيرة • أصفر متقطع: تمريرات مباشرة • أحمر: منطقة الضغط • أزرق: ممرات العرض', textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 11)),
+          LineupEditor(gs: gs),
         ]),
       ),
       Panel(child: TacticsControls(gs: gs)),

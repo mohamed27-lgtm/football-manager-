@@ -6,7 +6,7 @@ import 'widgets.dart';
 
 /// اختيار لاعب ثانٍ ثم مقارنة الاثنين وجهاً لوجه
 Future<void> showCompare(BuildContext context, GameState gs, Player a) async {
-  final pool = [...gs.user.squad, ...gs.market].where((x) => x.id != a.id).toList()
+  final pool = gs.user.squad.where((x) => x.id != a.id).toList()
     ..sort((x, y) => y.overall.compareTo(x.overall));
   final b = await showModalBottomSheet<Player>(
     context: context,

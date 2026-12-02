@@ -76,7 +76,7 @@ class _LineupsPanelState extends State<LineupsPanel> {
               widget.onChanged();
             },
           ),
-          for (final e in kInstr.entries)
+          for (final e in kInstr.entries.where((e) => e.value.$3 == p.pos))
             ListTile(
               title: Text(e.value.$1),
               subtitle: Text(e.value.$2),

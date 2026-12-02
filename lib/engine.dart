@@ -403,7 +403,7 @@ class MatchSim {
     final hasMarker = d.slots.any((s) => d.team.instr[s.p.id] == 'mark');
     final star = cands.reduce((x, y) => x.p.atk >= y.p.atk ? x : y).p;
     double ins(Player p) {
-      var f = switch (a.team.instr[p.id]) { 'push' => 1.5, 'stay' => 0.4, 'long' => 1.35, _ => 1.0 };
+      var f = kInstr[a.team.instr[p.id]]?.$7 ?? 1.0;
       if (hasMarker && identical(p, star)) f *= 0.75;
       return f;
     }
@@ -426,7 +426,7 @@ class MatchSim {
     final gks = d.slots.where((s) => s.pos == Pos.gk).toList();
     final gkR = gks.isEmpty ? 30.0 : gks.first.rate;
     final q = shooter.atk * (0.7 + 0.3 * shooter.fitness / 100);
-    final longI = a.team.instr[shooter.id] == 'long';
+    final longI = a.team.instr[shooter.id] == 'longshot';
 
     final onT = (0.36 +
             0.004 * (q - 65) -

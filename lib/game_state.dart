@@ -4108,13 +4108,27 @@ class GameState extends ChangeNotifier {
 
   /// يعلن القيم الجديدة لكل لاعبي العالم دفعة واحدة، كما يحدّث Transfermarkt قيمه
   void publishAllValues(String label) {
-    for (final t in [...teams, ...upper, ...lower, ...foreign.values]) {
-      for (final p in t.squad) {
+    // أول نشر (بداية اللعبة) يشمل الجميع كقيمة أساسية؛ بعده يتحدث دوريك فقط (لاعبو الدوريات الأخرى تبقى قيمهم ثابتة)
+    final first = !_valuesPublished;
+    final mine = <int>{for (final t in teams) for (final p in t.squad) p.id};
+    if (first) {
+      for (final t in [...teams, ...upper, ...lower, ...foreign.values]) {
+        for (final p in t.squad) {
+          p.publishValue();
+        }
+      }
+      for (final p in [...freeAgents, ...market]) {
         p.publishValue();
       }
-    }
-    for (final p in [...freeAgents, ...market]) {
-      p.publishValue();
+    } else {
+      for (final t in teams) {
+        for (final p in t.squad) {
+          p.publishValue();
+        }
+      }
+      for (final p in [...freeAgents, ...market]) {
+        if (mine.contains(p.id) || p.club == null) p.publishValue();
+      }
     }
     valUpdPlayed = user.played;
     valUpdLabel = label;

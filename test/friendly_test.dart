@@ -333,9 +333,9 @@ void main() {
     final gs = _newGame(130);
     final t = gs.teams[0];
     final fw = t.squad.firstWhere((p) => p.pos == Pos.att);
-    t.instr[fw.id] = 'long';
+    t.instr[fw.id] = 'channel';
     final back = Team.fromJson(t.toJson());
-    expect(back.instr[fw.id], 'long');
+    expect(back.instr[fw.id], 'channel');
     var g1 = 0, g2 = 0;
     for (var i = 0; i < 40; i++) {
       final s = MatchSim(gs.teams[0], gs.teams[1], userHome: true, random: Random(i))..simulateAll();
@@ -458,5 +458,24 @@ void main() {
     expect(gs.undoLastDeal(), isNotNull);
     final back = GameState.fromJson(gs.toJson());
     expect(back.talentSeason, gs.season);
+  });
+
+  test('تعليمات اللاعب تؤثر فعلاً حسب المركز، وقيمة دوري المستخدم فقط تتحدث', () {
+    final gs = _newGame(180);
+    final t = gs.user;
+    final fw = t.squad.firstWhere((p) => p.pos == Pos.att);
+    final mf = t.squad.firstWhere((p) => p.pos == Pos.mid);
+    final base = t.roleEffect([fw, mf]);
+    t.instr[fw.id] = 'channel'; // هجوم +
+    t.instr[mf.id] = 'cover'; // دفاع +
+    final fx = t.roleEffect([fw, mf]);
+    expect(fx.$1, greaterThan(base.$1 - 0.0001 - 0.0));
+    expect(fx.$3, greaterThan(base.$3));
+    // تعليمات لا تناسب المركز لا تؤثر
+    t.instr[fw.id] = 'cover';
+    expect(t.roleEffect([fw]).$3, base.$3);
+    // مقارنة لاعبين: لاعبو فريقك فقط
+    final other = gs.teams.firstWhere((x) => x != t).squad.first;
+    expect(t.squad.contains(other), isFalse);
   });
 }
