@@ -1,5 +1,6 @@
 // ملف مُولَّد: ترجمات النصوص (العربية → English / Français / Español)
 const Map<String, List<String>> kTr = {
+  'ابحث عن أي لاعب في العالم أو نادٍ...': ["Search any player in the world or a club...", "Rechercher n'importe quel joueur du monde ou un club...", "Busca cualquier jugador del mundo o un club..."],
   "حارس متقدم": ["Sweeper keeper", "Gardien libéro", "Portero líbero"],
   "لا يتقدم ويبقى خط الدفاع منظماً": ["Stays back and keeps the line organised", "Reste en retrait et garde la ligne organisée", "Se queda atrás y mantiene la línea ordenada"],
   "يتقدم خارج منطقته لقطع الكرات الطويلة": ["Steps out of his box to cut long balls", "Sort de sa surface pour couper les longs ballons", "Sale del área para cortar balones largos"],

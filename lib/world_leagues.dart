@@ -167,6 +167,29 @@ extension WorldLeagues on GameState {
     return (pois(1.4 * exp(d) * 1.08 * k), pois(1.15 * exp(-d) * k));
   }
 
+  /// بحث في كل لاعبي العالم بالاسم: تُضاف النتائج إلى السوق ليمكن التفاوض عليها كأي لاعب
+  int searchWorldPlayers(String query) {
+    final t = query.trim().toLowerCase();
+    if (t.length < 3) return 0;
+    _initWorldLeagues();
+    final mine = {for (final p in user.squad) p.id};
+    var added = 0;
+    for (final l in wLeagues) {
+      final ts = _teamsOfWorld(l);
+      if (ts == null) continue;
+      for (final tm in ts.values) {
+        for (final p in tm.squad) {
+          if (p.filler || p.onLoan || mine.contains(p.id)) continue;
+          if (!p.name.toLowerCase().contains(t) || market.any((x) => x.id == p.id)) continue;
+          p.club = tm.name;
+          market.add(Player.fromJson(p.toJson())..club = tm.name);
+          if (++added >= 40) return added;
+        }
+      }
+    }
+    return added;
+  }
+
   /// فرق الدوري بلاعبيه الحقيقيين (تُبنى مرة واحدة في الجلسة؛ تعود للتبسيط إن لم تتوفر البيانات)
   Map<String, Team>? _teamsOfWorld(WorldLeague l) {
     final have = wTeams[l.id];

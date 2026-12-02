@@ -3977,6 +3977,11 @@ class GameState extends ChangeNotifier {
     for (final t in [...teams, ...upper, ...lower, ...foreign.values]) {
       if (t != user && t.squad.any((x) => x.id == p.id)) return t;
     }
+    for (final ts in wTeams.values) {
+      for (final t in ts.values) {
+        if (t.squad.any((x) => x.id == p.id)) return t;
+      }
+    }
     return null;
   }
 

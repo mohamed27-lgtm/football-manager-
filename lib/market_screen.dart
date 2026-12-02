@@ -226,8 +226,10 @@ class _TransfersTabState extends State<TransfersTab> {
                 Expanded(
                   child: TextField(
                     controller: q,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(border: InputBorder.none, hintText: tr('ابحث عن لاعب أو نادٍ...'), hintStyle: const TextStyle(color: kMuted)),
+                    onChanged: (v) => setState(() {
+                      if (mode != 2) gs.searchWorldPlayers(v);
+                    }),
+                    decoration: InputDecoration(border: InputBorder.none, hintText: tr('ابحث عن أي لاعب في العالم أو نادٍ...'), hintStyle: const TextStyle(color: kMuted)),
                   ),
                 ),
                 if (q.text.isNotEmpty) GestureDetector(onTap: () => setState(q.clear), child: const Icon(Icons.close, size: 18, color: kMuted)),
