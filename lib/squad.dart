@@ -664,7 +664,7 @@ class _PlayerCardState extends State<_PlayerCard> {
           if ((p.pendingValue - p.value).abs() >= 0.3)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('متوقع في التحديث القادم: ${money(p.pendingValue)} ${p.pendingValue > p.value ? '▲' : '▼'}', style: TextStyle(color: p.pendingValue > p.value ? const Color(0xFF1FA58A) : const Color(0xFFE5533D), fontSize: 11.5, fontWeight: FontWeight.w800)),
+              child: Text('متوقع في التحديث القادم: ${money(p.nextPublished)} ${p.nextPublished > p.value ? '▲' : '▼'}', style: TextStyle(color: p.nextPublished > p.value ? const Color(0xFF1FA58A) : const Color(0xFFE5533D), fontSize: 11.5, fontWeight: FontWeight.w800)),
             ),
           const SizedBox(height: 8),
           _progressRow('القوة', '${p.overall}', p.ovDelta.toDouble(), 'منذ بداية الموسم', fmt: (d) => '${d > 0 ? '+' : ''}${d.round()}'),

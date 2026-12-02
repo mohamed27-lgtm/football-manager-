@@ -211,15 +211,15 @@ class Player {
 
   /// ينشر القيمة الجديدة بتغيّر تدريجي كما في Transfermarkt: لا قفزات جنونية في تحديث واحد،
   /// ومن لم يشارك في أي مباراة لا ترتفع قيمته أكثر من 15%
-  void publishValue() {
+  void publishValue() => pub = nextPublished;
+
+  /// القيمة التي ستُعلن في التحديث القادم (بعد تحديد حجم التغيّر)
+  double get nextPublished {
     final n = pendingValue;
     final old = pub;
-    if (old == null) {
-      pub = n;
-      return;
-    }
+    if (old == null) return n;
     final up = recent.isEmpty ? 1.15 : 1.6;
-    pub = max(0.1, ((n.clamp(old * 0.6, old * up)) * 10).round() / 10);
+    return max(0.1, ((n.clamp(old * 0.6, old * up)) * 10).round() / 10);
   }
 
   /// عقد قصير يخفّض القيمة (قرب الرحيل المجاني)، وعقد طويل يرفعها قليلاً

@@ -12,6 +12,7 @@ import 'package:football_manager/transfers.dart';
 import 'package:football_manager/stadiums.dart';
 import 'package:football_manager/countries.dart';
 import 'package:football_manager/flags.dart';
+import 'package:football_manager/i18n.dart' show foldLatin;
 
 List<Team> _pool(Random r, int base, int n, String tag) => [for (var i = 0; i < n; i++) createTeam(r, base + i, '$tag ${i + 1}', 3 + i % 5)];
 
@@ -35,6 +36,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
   realismTests();
+  foldTests();
 
   test('الودية: 3 فقط قبل أول مباراة، لا تدخل الترتيب، وترفع التأقلم', () {
     final gs = _newGame(95);
@@ -509,5 +511,14 @@ void realismTests() {
       expect(a, greaterThan(0));
     }
     expect(seen.length, greaterThan(3));
+  });
+}
+
+void foldTests() {
+  test('الحروف اللاتينية الموسّعة تتحول لحرف مدعوم (لا مربعات)', () {
+    expect(foldLatin('D. Livaković'), 'D. Livakovic');
+    expect(foldLatin('W. Szczęsny'), 'W. Szczesny');
+    expect(foldLatin('Hernández'), 'Hernández');
+    expect(foldLatin('Łukasz'), 'Lukasz');
   });
 }

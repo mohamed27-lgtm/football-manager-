@@ -67,6 +67,28 @@ String tr(String ar) {
   return r;
 }
 
+const _foldPairs = 'ĀAāaĂAăaĄAąaĆCćcĈCĉcĊCċcČCčcĎDďdĐDđdĒEēeĔEĕeĖEėeĘEęeĚEěeĜGĝgĞGğgĠGġgĢGģgĤHĥhĦHħhĨIĩiĪIīiĬIĭiĮIįiİIıiĴJĵjĶKķkĹLĺlĻLļlĽLľlĿLŀlŁLłlŃNńnŅNņnŇNňnŌOōoŎOŏoŐOőoŔRŕrŖRŗrŘRřrŚSśsŜSŝsŞSşsŠSšsŢTţtŤTťtŨUũuŪUūuŬUŭuŮUůuŰUűuŲUųuŴWŵwŶYŷyŸYŹZźzŻZżzŽZžzȘSșsȚTțt';
+final Map<int, String> _foldMap = {
+  for (var i = 0; i + 1 < _foldPairs.length; i += 2) _foldPairs.codeUnitAt(i): _foldPairs[i + 1],
+};
+
+/// الخط العربي لا يحوي الحروف اللاتينية الموسّعة (ć ę ł ...) فتظهر مربعات: نحوّلها لأقرب حرف
+String foldLatin(String s) {
+  var need = false;
+  for (final c in s.codeUnits) {
+    if (c >= 0x100 && c < 0x250) {
+      need = true;
+      break;
+    }
+  }
+  if (!need) return s;
+  final b = StringBuffer();
+  for (final c in s.codeUnits) {
+    b.write((c >= 0x100 && c < 0x250) ? (_foldMap[c] ?? String.fromCharCode(c)) : String.fromCharCode(c));
+  }
+  return b.toString();
+}
+
 /// بديل لـ Text يترجم النص تلقائياً وقت العرض
 class Text extends m.StatelessWidget {
   final String data;
@@ -96,7 +118,7 @@ class Text extends m.StatelessWidget {
   });
   @override
   m.Widget build(m.BuildContext context) => m.Text(
-        tr(data),
+        foldLatin(tr(data)),
         style: style,
         textAlign: textAlign,
         maxLines: maxLines,

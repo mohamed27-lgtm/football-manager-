@@ -329,17 +329,15 @@ class _TransfersTabState extends State<TransfersTab> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Flexible(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18))),
-                  if (_hot(p)) ...[
-                    const SizedBox(width: 8),
+                ]),
+                const SizedBox(height: 5),
+                Wrap(spacing: 6, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  if (_hot(p))
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(color: const Color(0xFFFFD9D2), borderRadius: BorderRadius.circular(8)),
                       child: Text(p.free ? 'حر' : 'صفقة ساخنة', style: const TextStyle(color: Color(0xFFD5432E), fontWeight: FontWeight.w800, fontSize: 11.5)),
                     ),
-                  ],
-                ]),
-                const SizedBox(height: 5),
-                Wrap(spacing: 6, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   if (p.nat != null && p.nat!.isNotEmpty) FlagBadge(p.nat!, size: 18),
                   if (t != null) teamBadge(t, size: 18),
                   if (p.club != null) Text(p.club!, style: const TextStyle(color: kMuted, fontSize: 12.5)),

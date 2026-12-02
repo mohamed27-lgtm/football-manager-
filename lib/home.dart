@@ -1042,7 +1042,7 @@ class DashboardTab extends StatelessWidget {
 
   Widget _formUnder(Team t) {
     final f = gs.formOf(t);
-    return f.isEmpty ? const SizedBox(height: 26) : formChips(f, size: 24);
+    return f.isEmpty ? const SizedBox(height: 26) : FittedBox(fit: BoxFit.scaleDown, child: formChips(f, size: 24));
   }
 
   Widget _matchCard(BuildContext context) {
@@ -1070,7 +1070,7 @@ class DashboardTab extends StatelessWidget {
           decoration: BoxDecoration(color: const Color(0xFF15233D), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0xFF0B1426), offset: Offset(0, 4))]),
           child: Column(children: [
             Row(children: [
-              Flexible(child: Text('${nm.round} • ${nm.comp}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF9FB0CC), fontWeight: FontWeight.w800))),
+              Flexible(child: Text('${nm.round} • ${nm.comp}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF9FB0CC), fontWeight: FontWeight.w800))),
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
