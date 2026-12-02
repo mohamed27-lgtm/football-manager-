@@ -56,6 +56,11 @@ class Side {
   }
   int mentalityBoost = 0;
 
+  /// الخطط المشروطة التي طُبّقت، والقيم الأصلية لاستعادتها بعد المباراة
+  final Set<int> firedPlans = {};
+  Map<String, int>? planBase;
+  final Map<String, int> planSet = {};
+
   Side(this.team, this.isHome, this.isUser) {
     if (isUser) {
       team.repairLineup();
@@ -235,6 +240,47 @@ class MatchSim {
     }
   }
 
+  /// الخطط المشروطة للمستخدم: تُطبَّق مرة واحدة عند تحقق الشرط، وتُستعاد قيمه الأصلية بعد النهاية
+  void _applyPlans(Side s, Side o) {
+    final plans = s.team.plans;
+    for (var i = 0; i < plans.length; i++) {
+      final pl = plans[i];
+      if (s.firedPlans.contains(i) || minute < pl.min) continue;
+      final ok = switch (pl.cond) {
+        'trail' => s.goals < o.goals,
+        'lead' => s.goals > o.goals,
+        'draw' => s.goals == o.goals,
+        'down' => s.slots.length < 11,
+        'up' => o.slots.length < 11 && s.slots.length >= 11,
+        _ => false,
+      };
+      if (!ok) continue;
+      s.firedPlans.add(i);
+      final a = kPlanActs[pl.act]!;
+      s.planBase ??= {'m': s.team.mentality, 'p': s.team.pressing, 't': s.team.tempo, 'd': s.team.defLine};
+      s.team
+        ..mentality = a.$2
+        ..pressing = a.$3
+        ..tempo = a.$4
+        ..defLine = a.$5;
+      s.planSet..['m'] = a.$2..['p'] = a.$3..['t'] = a.$4..['d'] = a.$5;
+      _log('info', '📋 خطتك المشروطة: ${kPlanConds[pl.cond]} ← ${a.$1}', s.isHome);
+    }
+  }
+
+  /// بعد صافرة النهاية: تعود التكتيكات لقيمها الأصلية إن لم يغيّرها المستخدم يدوياً بعد تطبيق الخطة
+  void _restorePlans() {
+    for (final s in [home, away]) {
+      final b = s.planBase;
+      if (b == null) continue;
+      if (s.team.mentality == s.planSet['m']) s.team.mentality = b['m']!;
+      if (s.team.pressing == s.planSet['p']) s.team.pressing = b['p']!;
+      if (s.team.tempo == s.planSet['t']) s.team.tempo = b['t']!;
+      if (s.team.defLine == s.planSet['d']) s.team.defLine = b['d']!;
+      s.planBase = null;
+    }
+  }
+
   void step() {
     if (finished) return;
     minute++;
@@ -257,6 +303,9 @@ class MatchSim {
       }
     }
 
+    for (final s in [home, away]) {
+      if (s.isUser) _applyPlans(s, identical(s, home) ? away : home);
+    }
     for (final s in [home, away]) {
       if (s.isUser) continue;
       final o = identical(s, home) ? away : home;
@@ -331,6 +380,7 @@ class MatchSim {
     if (minute == 45) _log('info', '⏸ نهاية الشوط الأول', true);
     if (minute == 90) {
       _finalRatings();
+      _restorePlans();
       _log('info', '🏁 نهاية المباراة', true);
     }
   }
@@ -520,8 +570,18 @@ class MatchSim {
     final dd = d.slots.where((s) => s.pos != Pos.gk).toList();
     final defAer = dd.isEmpty ? 1.0 : dd.fold<double>(0, (q, s) => q + _aerial(s.p) * (s.pos == Pos.def ? 1.0 : 0.6)) / dd.length;
     final gkP = _gk(d);
-    final p = (0.020 * pow(taker.pas / 70, 1.5) * (_aerial(head) / 1.25) / max(0.5, defAer / 0.95) * (72 / max(40, gkP?.gk ?? 60))).clamp(0.004, 0.06).toDouble();
+    // أسلوب التنفيذ: القائم الأول/البعيد يرفعان الخطورة قليلاً، والقصيرة تقلل الرأسية وقد تتحول لتسديدة مفتوحة
+    final st = a.team.cornerStyle;
+    final styleF = switch (st) { 1 => 1.10, 2 => 1.06, 3 => 0.6, _ => 1.0 };
+    // دفاع المناطق يخفف خطر الرأسيات الطويلة، والرجل لرجل أقوى أمام الكرات القصيرة والمفاجئة
+    final defF = d.team.cornerDef == 1 ? (st == 3 ? 1.0 : 0.92) : (st == 3 ? 0.9 : 1.0);
+    final p = (0.020 * styleF * defF * pow(taker.pas / 70, 1.5) * (_aerial(head) / 1.25) / max(0.5, defAer / 0.95) * (72 / max(40, gkP?.gk ?? 60))).clamp(0.004, 0.06).toDouble();
     a.xg += p;
+    if (st == 3 && rng.nextDouble() < 0.3) {
+      _log('info', '🚩 ركنية قصيرة من ${taker.name} وتبادل للكرة قرب المنطقة', a.isHome, major: false);
+      _shot(a, d);
+      return;
+    }
     if (rng.nextDouble() >= p) {
       if (rng.nextDouble() < 0.18) _log('miss', '${head.name} يرأس الكرة من الركنية ولا تجد طريقها', a.isHome, major: false);
       return;

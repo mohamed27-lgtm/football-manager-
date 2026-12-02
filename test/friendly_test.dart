@@ -39,6 +39,7 @@ void main() {
   foldTests();
   rivalTests();
   awardLuckTests();
+  planTests();
   awardTests();
 
   test('الودية: 3 فقط قبل أول مباراة، لا تدخل الترتيب، وترفع التأقلم', () {
@@ -612,5 +613,49 @@ void awardLuckTests() {
       winners.add(w(gs.ceremonyForTest(), 'bd'));
     }
     expect(winners.length, greaterThan(1));
+  });
+}
+
+void planTests() {
+  test('الخطط المشروطة: تُطبَّق عند التأخر ثم تُستعاد التكتيكات الأصلية', () {
+    final r = Random(5);
+    final u = createTeam(r, 1, 'مستخدم', 2);
+    final o = createTeam(r, 2, 'خصم', 6);
+    u.mentality = 2;
+    u.pressing = 1;
+    u.tempo = 1;
+    u.defLine = 1;
+    u.plans.add(const TacticPlan('trail', 1, 'allout'));
+    u.plans.add(const TacticPlan('draw', 1, 'park'));
+    var fired = false;
+    for (var i = 0; i < 6 && !fired; i++) {
+      final m = MatchSim(u, o, userHome: true, random: Random(i));
+      while (!m.finished) {
+        m.step();
+        if (m.home.firedPlans.isNotEmpty) {
+          fired = true;
+          expect(u.mentality == 4 || u.mentality == 0, isTrue);
+          break;
+        }
+      }
+      while (!m.finished) {
+        m.step();
+      }
+    }
+    expect(fired, isTrue);
+    expect([u.mentality, u.pressing, u.tempo, u.defLine], [2, 1, 1, 1]);
+    final u2 = Team.fromJson(jsonDecode(jsonEncode(u.toJson())) as Map<String, dynamic>);
+    expect(u2.plans.length, 2);
+  });
+
+  test('أسلوب الركنيات يُحفظ ويعمل دون أخطاء', () {
+    final r = Random(9);
+    final u = createTeam(r, 1, 'أ', 4)..cornerStyle = 3..cornerDef = 1;
+    final o = createTeam(r, 2, 'ب', 4)..cornerStyle = 1;
+    for (var i = 0; i < 20; i++) {
+      MatchSim(u, o, random: Random(i)).simulateAll();
+    }
+    final u2 = Team.fromJson(jsonDecode(jsonEncode(u.toJson())) as Map<String, dynamic>);
+    expect([u2.cornerStyle, u2.cornerDef], [3, 1]);
   });
 }

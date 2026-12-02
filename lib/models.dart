@@ -407,6 +407,37 @@ const kRoles = <String, (String, Pos, double, double, double)>{
   'targetman': ('رأس حربة ثابت', Pos.att, 0.008, 0.004, -0.002),
 };
 
+/// خطة مشروطة: إذا تحقق [cond] بعد الدقيقة [min] تُطبَّق التعديلات تلقائياً (مرة واحدة في المباراة)
+class TacticPlan {
+  final String cond; // trail | lead | draw | down | up
+  final int min;
+  final String act; // attack | allout | defend | park
+  const TacticPlan(this.cond, this.min, this.act);
+  List<dynamic> toJson() => [cond, min, act];
+  static TacticPlan? from(dynamic j) {
+    if (j is! List || j.length < 3) return null;
+    final c = j[0], m = j[1], a = j[2];
+    if (c is! String || m is! int || a is! String || !kPlanConds.containsKey(c) || !kPlanActs.containsKey(a)) return null;
+    return TacticPlan(c, m.clamp(0, 89).toInt(), a);
+  }
+}
+
+const kPlanConds = <String, String>{
+  'trail': 'إذا كنت متأخراً',
+  'lead': 'إذا كنت متقدماً',
+  'draw': 'إذا كانت النتيجة تعادلاً',
+  'down': 'إذا نقص عددك (طرد)',
+  'up': 'إذا زاد عددك (طُرد لاعب للخصم)',
+};
+
+/// الإجراء: (الاسم، العقلية، الضغط، الإيقاع، خط الدفاع)
+const kPlanActs = <String, (String, int, int, int, int)>{
+  'attack': ('هجوم متقدّم', 3, 2, 2, 2),
+  'allout': ('هجوم شامل', 4, 2, 2, 2),
+  'defend': ('تأمين النتيجة', 1, 1, 1, 0),
+  'park': ('إغلاق المرمى', 0, 0, 0, 0),
+};
+
 class Team {
   int id;
   final String name;
@@ -422,6 +453,9 @@ class Team {
   final Map<int, String> roles = {}; // معرّف اللاعب → دور (فارغ = الدور العادي)
   /// تعليمات فردية داخل المباراة: معرّف اللاعب → رمز (انظر kInstr)
   final Map<int, String> instr = {};
+
+  /// خطط مشروطة تُطبَّق تلقائياً أثناء المباراة (حتى 4)
+  final List<TacticPlan> plans = [];
 
   /// مجموع تأثير أدوار اللاعبين الموجودين فعلاً على الملعب: (هجوم، وسط، دفاع)
   (double, double, double) roleEffect(Iterable<Player> onPitch) {
@@ -467,6 +501,11 @@ class Team {
   /// تغيير التشكيل الأساسي يضرب الألفة بقوة
   void shakeFamiliarity(double d) => familiarity = (familiarity - d).clamp(20.0, 100.0).toDouble();
 
+  /// أسلوب الركنيات الهجومية: 0 عادية، 1 القائم الأول، 2 القائم البعيد، 3 قصيرة
+  int cornerStyle = 0;
+
+  /// الدفاع عن الركنيات: 0 رجل لرجل، 1 مناطق
+  int cornerDef = 0;
   int penTaker = 0, fkTaker = 0, cornerTaker = 0; // معرّف المنفّذ المحدّد (0 = تلقائي)
 
   /// المنفّذ المحدّد إن كان على أرض الملعب وإلا null
@@ -636,11 +675,13 @@ class Team {
         'dl': defLine,
         'pass': passing,
         'tk': [penTaker, fkTaker, cornerTaker],
+        if (cornerStyle != 0 || cornerDef != 0) 'cs': [cornerStyle, cornerDef],
         if (familiarity != 70) 'fam': familiarity,
         if (perks.isNotEmpty) 'pk': perks,
         if (pitch != 90) 'pit': pitch,
         if (mentors.isNotEmpty) 'mn': {for (final e in mentors.entries) '${e.key}': e.value},
         if (lastXI.isNotEmpty) 'lxi': lastXI.toList(),
+        if (plans.isNotEmpty) 'pl': [for (final p in plans) p.toJson()],
         if (instr.isNotEmpty) 'ins': {for (final e in instr.entries) '${e.key}': e.value},
         if (roles.isNotEmpty) 'roles': {for (final e in roles.entries) '${e.key}': e.value},
         'coh': cohesion,
@@ -685,6 +726,10 @@ class Team {
     t.width = (j['wid'] as int?) ?? 1;
     t.defLine = (j['dl'] as int?) ?? 1;
     t.passing = (j['pass'] as int?) ?? 1;
+    for (final e in (j['pl'] as List?) ?? const []) {
+      final pl = TacticPlan.from(e);
+      if (pl != null && t.plans.length < 4) t.plans.add(pl);
+    }
     final il = j['ins'] as Map<String, dynamic>?;
     if (il != null) {
       for (final e in il.entries) {
@@ -714,6 +759,11 @@ class Team {
       t.penTaker = tk[0];
       t.fkTaker = tk[1];
       t.cornerTaker = tk[2];
+    }
+    final cs = (j['cs'] as List?)?.cast<int>();
+    if (cs != null && cs.length == 2) {
+      t.cornerStyle = cs[0].clamp(0, 3).toInt();
+      t.cornerDef = cs[1].clamp(0, 1).toInt();
     }
     t.cohesion = (j['coh'] as num?)?.toDouble() ?? 65;
     t.lineup = [

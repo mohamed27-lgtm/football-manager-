@@ -3,6 +3,7 @@ import 'i18n.dart';
 import 'game_state.dart';
 import 'match_pages.dart';
 import 'models.dart';
+import 'tactics.dart' show PlansPanel;
 import 'widgets.dart';
 
 const _kBlueBtn = Color(0xFFA9D4F8);
@@ -384,6 +385,31 @@ class TacticsScreen extends StatelessWidget {
       row('ركلات الجزاء', 0, t.penTaker),
       row('الركلات الحرة', 1, t.fkTaker),
       row('الركنيات', 2, t.cornerTaker),
+      const Divider(height: 16),
+      Row(children: [
+        const Expanded(child: Text('أسلوب ركنياتك', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5))),
+        DropdownButton<int>(
+          value: t.cornerStyle,
+          underline: const SizedBox(),
+          items: [for (final e in const ['عادية', 'القائم الأول', 'القائم البعيد', 'قصيرة'].indexed) DropdownMenuItem(value: e.$1, child: Text(e.$2))],
+          onChanged: (v) {
+            t.cornerStyle = v ?? 0;
+            gs.touch();
+          },
+        ),
+      ]),
+      Row(children: [
+        const Expanded(child: Text('الدفاع عن الركنيات', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5))),
+        DropdownButton<int>(
+          value: t.cornerDef,
+          underline: const SizedBox(),
+          items: [for (final e in const ['رجل لرجل', 'مناطق'].indexed) DropdownMenuItem(value: e.$1, child: Text(e.$2))],
+          onChanged: (v) {
+            t.cornerDef = v ?? 0;
+            gs.touch();
+          },
+        ),
+      ]),
       const Text('إن غاب المنفّذ المحدد عن الملعب يُختار الأفضل تلقائياً. اختيار لاعب ضعيف يخفض احتمال التسجيل.', style: TextStyle(color: kMuted, fontSize: 11.5, height: 1.5)),
     ]);
   }
@@ -428,6 +454,7 @@ class TacticsScreen extends StatelessWidget {
               _sec('الألفة التكتيكية', _fam(t)),
               _sec('أدوار اللاعبين', _roles(t)),
               _sec('منفّذو الكرات الثابتة', _takers(t)),
+              PlansPanel(gs: gs),
               const Padding(
                 padding: EdgeInsets.only(top: 14),
                 child: Text('الضغط العالي والإيقاع السريع يرفعان الفرص لكنهما يستنزفان اللياقة. الدفاع المرتفع يمنح سيطرة أكبر لكنه يترك مساحات خلفك.', style: TextStyle(color: kMuted, fontSize: 12, height: 1.5)),

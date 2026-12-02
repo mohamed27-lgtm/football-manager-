@@ -565,6 +565,102 @@ class TacticsTab extends StatelessWidget {
         ]),
       ),
       Panel(child: TacticsControls(gs: gs)),
+      PlansPanel(gs: gs),
     ]);
+  }
+}
+
+
+/// الخطط المشروطة: تعديلات تلقائية أثناء المباراة حسب النتيجة والدقيقة
+class PlansPanel extends StatelessWidget {
+  final GameState gs;
+  const PlansPanel({super.key, required this.gs});
+
+  void _add(BuildContext context) {
+    var cond = 'trail', act = 'attack', min = 70;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: kCard,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) {
+          Widget chips<T>(List<(T, String)> items, T cur, void Function(T) on) => Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final e in items) ChoiceChip(label: Text(e.$2), selected: cur == e.$1, onSelected: (_) => set(() => on(e.$1))),
+              ]);
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('خطة مشروطة جديدة', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 12),
+                const Text('الشرط', style: TextStyle(color: kMuted, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                chips<String>([for (final e in kPlanConds.entries) (e.key, e.value)], cond, (v) => cond = v),
+                const SizedBox(height: 12),
+                const Text('ابتداءً من الدقيقة', style: TextStyle(color: kMuted, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                chips<int>([for (final m in const [30, 45, 60, 70, 80]) (m, '$m')], min, (v) => min = v),
+                const SizedBox(height: 12),
+                const Text('الإجراء', style: TextStyle(color: kMuted, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                chips<String>([for (final e in kPlanActs.entries) (e.key, e.value.$1)], act, (v) => act = v),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () {
+                      gs.user.plans.add(TacticPlan(cond, min, act));
+                      gs.touch();
+                      Navigator.pop(ctx);
+                    },
+                    child: const Text('حفظ الخطة'),
+                  ),
+                ),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: gs,
+      builder: (context, _) {
+        final pl = gs.user.plans;
+        return Panel(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Text('خطط مشروطة (أ/ب)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const Spacer(),
+              if (pl.length < 4)
+                TextButton.icon(onPressed: () => _add(context), icon: const Icon(Icons.add, size: 18), label: const Text('إضافة')),
+            ]),
+            const Text('تُطبَّق تلقائياً أثناء المباراة مرة واحدة عند تحقق الشرط، ثم يعود تكتيكك الأصلي بعد المباراة.', style: TextStyle(color: kMuted, fontSize: 12.5)),
+            const SizedBox(height: 8),
+            if (pl.isEmpty)
+              const Text('لا توجد خطط بعد. مثال: إذا تأخرت بعد الدقيقة 70 ← هجوم شامل.', style: TextStyle(color: kMuted))
+            else
+              for (var i = 0; i < pl.length; i++)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('${kPlanConds[pl[i].cond]} • من الدقيقة ${pl[i].min}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text('← ${kPlanActs[pl[i].act]!.$1}'),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete_outline, color: kMuted),
+                    onPressed: () {
+                      gs.user.plans.removeAt(i);
+                      gs.touch();
+                    },
+                  ),
+                ),
+          ]),
+        );
+      },
+    );
   }
 }
