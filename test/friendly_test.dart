@@ -574,9 +574,11 @@ void rivalTests() {
       p..atk = 95..def = 95..pas = 95..gk = 95;
     }
     final before = {for (final t in rivals) t: t.budget};
+    final squads = {for (final t in rivals) t: t.squad.map((p) => p.id).toSet()};
+    final top = ([...rivals]..sort((a, b) => b.strength.compareTo(a.strength))).take(3).toList();
     gs.rivalSeasonBoost();
-    final top = ([...rivals]..sort((a, b) => b.strength.compareTo(a.strength))).take(3);
-    expect(top.any((t) => t.budget > before[t]!), isTrue);
+    // الاستثمار إما يرفع الميزانية أو يُنفَق فوراً على نجم جديد (فيتغيّر قوام الفريق)
+    expect(top.any((t) => t.budget > before[t]! || t.squad.any((p) => !squads[t]!.contains(p.id))), isTrue);
   });
 
   test('المدرب الآلي: الأضعف يتراجع والأقوى يضغط', () {
