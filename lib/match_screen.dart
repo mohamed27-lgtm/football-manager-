@@ -30,6 +30,7 @@ class _MatchScreenState extends State<MatchScreen> {
   String? flash;
   bool halftime = false;
   bool talkDone = false;
+  double _pbx = 0.5, _pby = 0.5; // موضع الكرة قبل الخطوة (لخط التمريرة)
   int view = 0; // 0 الملعب، 1 التعليق، 2 الأرقام
 
   MatchSim get sim => widget.gs.sim!;
@@ -83,6 +84,8 @@ class _MatchScreenState extends State<MatchScreen> {
       return;
     }
     final before = sim.events.length;
+    _pbx = sim.ballX;
+    _pby = sim.ballY;
     sim.step();
     for (final e in sim.events.skip(before)) {
       if (e.type == 'goal') {
@@ -102,6 +105,7 @@ class _MatchScreenState extends State<MatchScreen> {
       _pause();
       halftime = true;
       talkDone = false;
+      view = 3; // تظهر التشكيلتان تلقائياً للتبديل
       banner = 'استراحة بين الشوطين — تحدّث مع اللاعبين وعدّل خطتك ثم تابع';
     }
     if (sim.finished) _pause();
@@ -223,72 +227,140 @@ class _MatchScreenState extends State<MatchScreen> {
     );
   }
 
+  /// شريط النتيجة بأسلوب البث التلفزيوني + خط زمني للأحداث + مخطط ضغط المباراة
   Widget _scoreboard() {
     final s = sim;
     final gs = widget.gs;
     final venue = s.home.team.venue ?? 'ملعب ${s.home.team.name}';
     final att = s.home.team == gs.user ? gs.attendance : gs.attendanceOf(s.home.team, s.away.team);
-    final hp = (s.home.poss + s.away.poss) == 0 ? 50 : (100 * s.home.poss / (s.home.poss + s.away.poss)).round();
-    Widget side(Team t) => Expanded(
-          child: Column(children: [
-            teamBadge(t, size: 52),
-            const SizedBox(height: 6),
-            Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+    final goals = s.events.where((e) => e.type == 'goal').toList();
+    String gtxt(MatchEvent e) => "${e.text.replaceAll('⚽ ', '').replaceAll('هدف! ', '')} ${e.minute}'";
+    Widget team(Team t, {required bool first}) => Expanded(
+          child: Row(textDirection: first ? TextDirection.rtl : TextDirection.ltr, children: [
+            const SizedBox(width: 8),
+            teamBadge(t, size: 34),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(t.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: first ? TextAlign.start : TextAlign.end,
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13, height: 1.15)),
+            ),
+            const SizedBox(width: 6),
           ]),
         );
-    return Column(children: [
-      Unfilter(
-        child: Container(
-          color: kNavy,
-          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-          child: Row(children: [
-            const Expanded(child: Text('المباراة المباشرة', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900))),
-            budgetPill(widget.gs),
-          ]),
-        ),
-      ),
-      Container(
-        color: kCard,
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+    final lastGoal = goals.isNotEmpty && goals.last.minute >= s.minute - 1 && !s.finished;
+    return Unfilter(
+      child: Container(
+        color: kNavy,
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
         child: Column(children: [
           Row(children: [
-            Expanded(child: Text('$venue • ${att.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},')} متفرج', style: const TextStyle(color: kMuted, fontSize: 12))),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(color: s.finished ? kMuted : const Color(0xFFE5533D), borderRadius: BorderRadius.circular(12)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (!s.finished) const Icon(Icons.circle, size: 8, color: Colors.white),
-                const SizedBox(width: 4),
-                Text(s.finished ? 'انتهت' : "مباشر  ${s.minute}'", style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900)),
+            Expanded(child: Text('$venue • ${att.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},')} متفرج', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 11))),
+            budgetPill(widget.gs),
+          ]),
+          const SizedBox(height: 6),
+          Container(
+            height: 58,
+            decoration: BoxDecoration(color: const Color(0x22FFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x22FFFFFF))),
+            clipBehavior: Clip.antiAlias,
+            child: Row(children: [
+              team(s.home.team, first: true),
+              Container(
+                width: 116,
+                color: lastGoal ? const Color(0x55FFC107) : const Color(0x99000000),
+                alignment: Alignment.center,
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text('${s.home.goals} - ${s.away.goals}', style: TextStyle(fontSize: 27, height: 1.05, fontWeight: FontWeight.w900, letterSpacing: 2, color: lastGoal ? const Color(0xFFFFD54F) : Colors.white)),
+                  const SizedBox(height: 2),
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (!s.finished) const Icon(Icons.circle, size: 7, color: Color(0xFFFF3D3D)),
+                    const SizedBox(width: 4),
+                    Text(s.finished ? 'انتهت' : "${s.minute}'", style: const TextStyle(color: Color(0xFFFFD54F), fontSize: 12, fontWeight: FontWeight.w900)),
+                  ]),
+                ]),
+              ),
+              team(s.away.team, first: false),
+            ]),
+          ),
+          if (goals.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: Text([for (final g in goals.where((g) => g.home)) gtxt(g)].map((t) => '⚽ $t').join('  '), style: const TextStyle(color: Colors.white70, fontSize: 10.5))),
+                const SizedBox(width: 8),
+                Expanded(child: Text([for (final g in goals.where((g) => !g.home)) gtxt(g)].map((t) => '⚽ $t').join('  '), textAlign: TextAlign.end, style: const TextStyle(color: Colors.white70, fontSize: 10.5))),
               ]),
             ),
-          ]),
-          const SizedBox(height: 10),
-          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            side(s.home.team),
-            Text('${s.home.goals} - ${s.away.goals}', style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900)),
-            side(s.away.team),
-          ]),
-          const SizedBox(height: 10),
-          Row(children: [
-            Text('$hp%', style: const TextStyle(color: kPrimary, fontWeight: FontWeight.w900, fontSize: 12)),
-            const Expanded(child: Text('الاستحواذ', textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 12))),
-            Text('${100 - hp}%', style: const TextStyle(color: Color(0xFF2F7BE6), fontWeight: FontWeight.w900, fontSize: 12)),
-          ]),
-          const SizedBox(height: 4),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: SizedBox(
-              height: 6,
-              child: Row(children: [
-                Expanded(flex: hp.clamp(1, 99).toInt(), child: Container(color: kPrimary)),
-                Expanded(flex: (100 - hp).clamp(1, 99).toInt(), child: Container(color: const Color(0xFF2F7BE6))),
+          const SizedBox(height: 6),
+          _timeline(),
+          _momentum(),
+        ]),
+      ),
+    );
+  }
+
+  /// خط زمني 0–90 مع أيقونات الأحداث
+  Widget _timeline() {
+    final s = sim;
+    final total = s.minute > 90 ? s.minute.toDouble() : 90.0;
+    String? icon(MatchEvent e) => switch (e.type) {
+          'goal' => '⚽',
+          'yellow' => '🟨',
+          'red' => '🟥',
+          'sub' => '🔁',
+          'injury' => '🩹',
+          'penalty' => '🎯',
+          _ => null,
+        };
+    return LayoutBuilder(builder: (context, c) {
+      final w = c.maxWidth;
+      return SizedBox(
+        height: 22,
+        child: Stack(clipBehavior: Clip.none, children: [
+          PositionedDirectional(start: 0, end: 0, top: 10, child: Container(height: 3, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
+          PositionedDirectional(start: 0, top: 10, child: Container(width: w * (s.minute / total).clamp(0.0, 1.0), height: 3, decoration: BoxDecoration(color: const Color(0xFFFFB300), borderRadius: BorderRadius.circular(2)))),
+          PositionedDirectional(start: w * 45 / total, top: 6, child: Container(width: 1, height: 11, color: Colors.white38)),
+          for (final e in s.events)
+            if (icon(e) != null && e.type != 'sub' || (e.type == 'sub' && e.home == userHome))
+              PositionedDirectional(start: (w * (e.minute / total)).clamp(0.0, w - 12).toDouble(), top: 0, child: Text(icon(e) ?? '', style: const TextStyle(fontSize: 11))),
+        ]),
+      );
+    });
+  }
+
+  /// مخطط الضغط: أعمدة كل 5 دقائق (التسديدات) — للمضيف للأعلى وللضيف للأسفل
+  Widget _momentum() {
+    final s = sim;
+    final n = ((s.minute > 90 ? s.minute : 90) / 5).ceil();
+    final cur = (s.minute / 5).floor();
+    final hc = teamColor(s.home.team.id);
+    var ac = teamColor(s.away.team.id);
+    if (ac == hc) ac = HSLColor.fromColor(ac).withLightness(0.3).toColor();
+    final hv = List<int>.filled(n, 0), av = List<int>.filled(n, 0);
+    for (final m in s.home.shotMins) {
+      hv[(m ~/ 5).clamp(0, n - 1).toInt()]++;
+    }
+    for (final m in s.away.shotMins) {
+      av[(m ~/ 5).clamp(0, n - 1).toInt()]++;
+    }
+    return SizedBox(
+      height: 30,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        for (var i = 0; i < n; i++)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 1),
+              child: Column(children: [
+                Expanded(child: Align(alignment: Alignment.bottomCenter, child: FractionallySizedBox(heightFactor: i > cur ? 0.0 : (hv[i] / 3).clamp(0.0, 1.0).toDouble(), child: Container(decoration: BoxDecoration(color: hc, borderRadius: BorderRadius.circular(2)))))),
+                Container(height: 1, color: Colors.white12),
+                Expanded(child: Align(alignment: Alignment.topCenter, child: FractionallySizedBox(heightFactor: i > cur ? 0.0 : (av[i] / 3).clamp(0.0, 1.0).toDouble(), child: Container(decoration: BoxDecoration(color: ac, borderRadius: BorderRadius.circular(2)))))),
               ]),
             ),
           ),
-        ]),
-      ),
-    ]);
+      ]),
+    );
   }
 
   Widget _talkPanel() => Panel(
@@ -357,22 +429,43 @@ class _MatchScreenState extends State<MatchScreen> {
       else ...[
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(10, 10, 10, 6), children: [
-          Stack(alignment: Alignment.center, children: [
-            AspectRatio(aspectRatio: 0.86, child: LivePitch(sim: sim, anim: _anim)),
+          Stack(alignment: Alignment.topCenter, children: [
+            Transform(
+              alignment: Alignment.bottomCenter,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, -0.0008)
+                ..rotateX(0.38),
+              child: AspectRatio(aspectRatio: 0.86, child: LivePitch(sim: sim, anim: _anim, trailFrom: running ? Offset(_pbx, _pby) : null)),
+            ),
             if (flash != null)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                margin: const EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xDD000000),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: kAccent, width: 2),
+                  gradient: const LinearGradient(colors: [Color(0xFFFFD54F), Color(0xFFFF9800)]),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 14, offset: Offset(0, 6))],
                 ),
-                child: Text(flash!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white)),
+                child: Text(flash!, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF111111))),
               ),
           ]),
-          Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 4), child: Text(sim.lastText, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted))),
-          const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 6), child: Text('أحداث المباراة', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14))),
-          _eventsPanel(),
+          Container(
+            margin: const EdgeInsets.fromLTRB(0, 8, 0, 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(10)),
+            child: Row(children: [
+              const Text('🎙 '),
+              Expanded(child: Text(sim.lastText, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 12.5))),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
+            child: Row(children: [
+              const Expanded(child: Text('آخر الأحداث', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14))),
+              GestureDetector(onTap: () => setState(() => view = 1), child: const Text('عرض الكل', style: TextStyle(color: kAccent, fontSize: 12, fontWeight: FontWeight.w800))),
+            ]),
+          ),
+          _eventsPanel(limit: 4),
         ]),
       ),
       ],
@@ -451,9 +544,10 @@ class _MatchScreenState extends State<MatchScreen> {
     ]);
   }
 
-  Widget _eventsPanel() {
+  Widget _eventsPanel({int? limit}) {
     final s = sim;
-    final shown = s.events.where((e) => e.major && e.type != 'info').toList().reversed.toList();
+    var shown = s.events.where((e) => e.major && e.type != 'info').toList().reversed.toList();
+    if (limit != null && shown.length > limit) shown = shown.sublist(0, limit);
     return Panel(
       child: shown.isEmpty
           ? const Text('لا أحداث بعد', style: TextStyle(color: kMuted))

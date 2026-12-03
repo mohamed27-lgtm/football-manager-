@@ -50,12 +50,35 @@ class PitchBackdrop extends StatelessWidget {
   Widget build(BuildContext context) => CustomPaint(painter: _FieldPainter(), child: child);
 }
 
+class _TrailPainter extends CustomPainter {
+  final Offset a, b;
+  _TrailPainter(this.a, this.b);
+  @override
+  void paint(Canvas c, Size s) {
+    final mid = Offset((a.dx + b.dx) / 2, (a.dy + b.dy) / 2 - 14);
+    final path = Path()
+      ..moveTo(a.dx, a.dy)
+      ..quadraticBezierTo(mid.dx, mid.dy, b.dx, b.dy);
+    c.drawPath(
+        path,
+        Paint()
+          ..color = const Color(0xCCFFD54F)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6
+          ..strokeCap = StrokeCap.round);
+  }
+
+  @override
+  bool shouldRepaint(covariant _TrailPainter o) => o.a != a || o.b != b;
+}
+
 typedef _Placed = ({Slot slot, double x, double y});
 
 class LivePitch extends StatelessWidget {
   final MatchSim sim;
   final Duration anim;
-  const LivePitch({super.key, required this.sim, required this.anim});
+  final Offset? trailFrom; // موضع الكرة السابق لرسم خط التمريرة
+  const LivePitch({super.key, required this.sim, required this.anim, this.trailFrom});
 
   List<_Placed> _layout(Side s) {
     final ballD = s.isHome ? 1 - sim.ballY : sim.ballY;
@@ -184,6 +207,10 @@ class LivePitch extends StatelessWidget {
         final nodes = <Widget>[
           Positioned.fill(child: CustomPaint(painter: _FieldPainter())),
         ];
+        final tf = trailFrom;
+        if (tf != null && (Offset(tf.dx * w, tf.dy * h) - Offset(sim.ballX * w, sim.ballY * h)).distance > 14) {
+          nodes.add(Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _TrailPainter(Offset(tf.dx * w, tf.dy * h), Offset(sim.ballX * w, sim.ballY * h))))));
+        }
         for (var si = 0; si < 2; si++) {
           var color = teamColor(sides[si].team.id);
           if (si == 1 && color == teamColor(sides[0].team.id)) {
