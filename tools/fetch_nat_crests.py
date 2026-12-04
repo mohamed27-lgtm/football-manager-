@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""يجلب معرّفات شعارات المنتخبات الوطنية من API-Football (/teams?search=) إلى assets/nat_teams.json = {iso: معرّف الفريق}.
-التطبيق ينزّل الصورة نفسها لاحقاً من media.api-sports.io/football/teams/{id}.png (بلا مفتاح) من صفحة التنزيلات.
-يكمل تدريجياً بميزانية طلبات يومية صغيرة، ويسجّل ما لم يُعثر عليه في data/nat_teams_miss.json."""
+"""يجلب روابط شعارات المنتخبات الوطنية من TheSportsDB (searchteams) إلى assets/nat_teams.json = {iso: رابط الشعار}.
+التطبيق ينزّل الصورة نفسها لاحقاً من صفحة التنزيلات. ما لم يُعثر عليه يُسجَّل في data/nat_teams_miss.json."""
 import json, os, re, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
-KEY = os.environ.get('API_FOOTBALL_KEY', '').strip()
-BUDGET = int(os.environ.get('NAT_BUDGET') or 80)
+KEY = os.environ.get('SDB_KEY', '123').strip() or '123'
 OUT = Path('assets/nat_teams.json')
 MISS = Path('data/nat_teams_miss.json')
-if not KEY:
-    print('no API key'); sys.exit(0)
+BASE = f'https://www.thesportsdb.com/api/v1/json/{KEY}/searchteams.php?t='
+UA = {'User-Agent': 'Mozilla/5.0 (football-manager importer)'}
 try:
     import pycountry
 except Exception:
@@ -45,37 +43,32 @@ done = json.loads(OUT.read_text(encoding='utf-8')) if OUT.exists() else {}
 miss = json.loads(MISS.read_text(encoding='utf-8')) if MISS.exists() else []
 todo = [i for i in isos if i not in done and i not in miss]
 print('todo', len(todo), 'found', len(done), 'miss', len(miss))
+NATIONAL = ('fifa', 'world cup', 'friendl', 'nations', 'qualif', 'euro', 'copa', 'afcon', 'cup of nations', 'asian cup', 'gold cup')
 
-used = 0
 for iso in todo:
-    if used >= BUDGET: break
     cand = names(iso)
     if not cand:
         miss.append(iso); continue
     want = {norm(c) for c in cand}
-    found = None
+    best = None
     for q in cand[:2]:
-        if used >= BUDGET: break
-        word = max(re.findall(r'[A-Za-z]+', q), key=len)
-        if len(word) < 3: continue
-        time.sleep(6.6)
-        url = 'https://v3.football.api-sports.io/teams?' + urllib.parse.urlencode({'search': word})
+        time.sleep(2.3)
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={'x-apisports-key': KEY}), timeout=40) as r:
+            req = urllib.request.Request(BASE + urllib.parse.quote(q), headers=UA)
+            with urllib.request.urlopen(req, timeout=30) as r:
                 body = json.load(r)
         except Exception as e:
-            print('fail', iso, repr(e)[:100]); used = BUDGET; break
-        used += 1
-        if body.get('errors'):
-            print('api errors', body['errors']); used = BUDGET; break
-        for it in body.get('response', []):
-            t = it.get('team') or {}
-            if t.get('national') and norm(t.get('name', '')) in want:
-                found = t['id']; break
-        if found: break
-    if used >= BUDGET and not found: break
-    if found:
-        done[iso] = found; print('ok', iso, found)
+            print('fail', iso, repr(e)[:100]); time.sleep(20); continue
+        for t in body.get('teams') or []:
+            if t.get('strSport') != 'Soccer' or not t.get('strBadge') or norm(t.get('strTeam') or '') not in want:
+                continue
+            lg = ' '.join(str(t.get(k) or '') for k in ('strLeague', 'strLeague2', 'strLeague3')).lower()
+            score = (2 if any(w in lg for w in NATIONAL) else 0) + (1 if (t.get('strGender') or 'Male') == 'Male' else 0)
+            if best is None or score > best[0]:
+                best = (score, t['strBadge'])
+        if best and best[0] >= 2: break
+    if best:
+        done[iso] = best[1]; print('ok', iso, best[1][-40:])
     else:
         miss.append(iso); print('miss', iso)
 

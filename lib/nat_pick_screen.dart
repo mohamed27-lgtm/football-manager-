@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'game_state.dart';
 import 'i18n.dart';
 import 'nat_crests.dart';
+import 'match_pages.dart' show gameBar;
 import 'national_team_screen.dart';
 import 'widgets.dart';
 import 'world.dart' show kConfNames;

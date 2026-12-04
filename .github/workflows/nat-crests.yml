@@ -1,6 +1,6 @@
-name: Fetch national team crest ids (API-Football)
+name: Fetch national team crests (TheSportsDB)
 
-# يجلب معرّفات شعارات المنتخبات تدريجياً (ميزانية صغيرة يومياً)؛ التطبيق ينزّل الصور نفسها لاحقاً بلا مفتاح
+# يجلب روابط شعارات المنتخبات من TheSportsDB؛ التطبيق ينزّل الصور نفسها لاحقاً من صفحة التنزيلات
 on:
   workflow_dispatch:
   schedule:
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   crests:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,8 +26,7 @@ jobs:
       - run: pip install pycountry
       - name: Fetch crest ids
         env:
-          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          NAT_BUDGET: '80'
+          SDB_KEY: ${{ secrets.SDB_KEY }}
         run: python3 tools/fetch_nat_crests.py
       - name: Commit data
         run: |
