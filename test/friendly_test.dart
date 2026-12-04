@@ -46,6 +46,7 @@ void main() {
   offerTests();
   qualTests();
   natPickTests();
+  natLabelTests();
   ratingTests();
   awardTests();
 
@@ -799,5 +800,18 @@ void natPickTests() {
     expect(gs.natJob, nation);
     expect(gs.natCall, isNotEmpty);
     expect(gs.chooseNatJob(nation), isNotNull); // لا منتخبان معاً
+  });
+}
+
+void natLabelTests() {
+  test('اسم تظاهرة التصفيات حسب الاتحاد', () {
+    final gs = _newGame(42);
+    gs.ensureNat();
+    final eu = gs.nat.conf.entries.firstWhere((e) => e.value == 'uefa').key;
+    final af = gs.nat.conf.entries.firstWhere((e) => e.value == 'caf').key;
+    final a = gs.natQualLabel(eu), b = gs.natQualLabel(af);
+    expect(a.startsWith('تصفيات '), isTrue);
+    expect(a == 'تصفيات كأس العالم' || a == 'تصفيات أمم أوروبا (اليورو)', isTrue);
+    expect(b == 'تصفيات كأس العالم' || b == 'تصفيات كأس أمم أفريقيا', isTrue);
   });
 }

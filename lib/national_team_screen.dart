@@ -109,7 +109,7 @@ class NationScreen extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Row(children: [
-                          Expanded(child: Text('م${l[0]} • ${(l[5] as int) == 1 ? 'على أرضك' : 'خارج الأرض'} أمام ${l[1]} (${(l[4] as int) == 0 ? 'رسمية' : 'ودية'})', style: const TextStyle(fontSize: 12.5))),
+                          Expanded(child: Text('م${l[0]} • ${(l[5] as int) == 1 ? 'على أرضك' : 'خارج الأرض'} أمام ${l[1]} (${l.length > 6 ? l[6] : ((l[4] as int) == 0 ? 'تصفيات رسمية' : 'ودية')})', style: const TextStyle(fontSize: 12.5))),
                           Text('${l[2]}-${l[3]}', style: TextStyle(fontWeight: FontWeight.w900, color: (l[2] as int) > (l[3] as int) ? const Color(0xFF1FA58A) : ((l[2] as int) < (l[3] as int) ? const Color(0xFFE5533D) : kMuted))),
                         ]),
                       ),

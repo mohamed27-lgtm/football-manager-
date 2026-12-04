@@ -76,7 +76,7 @@ extension IntlLogic on GameState {
         final home = l[2] == c;
         final opp = (home ? l[3] : l[2]) as String;
         final gf = (home ? l[4] : l[5]) as int, ga = (home ? l[5] : l[4]) as int;
-        mine.add('$gf-$ga أمام $opp (${(l[6] as int) == 0 ? 'تصفيات رسمية' : 'ودية'})');
+        mine.add('$gf-$ga أمام $opp (${(l[6] as int) == 0 ? natQualLabel(c) : 'ودية'})');
       }
     }
     news.insert(0, '🌍 نافذة المباريات الدولية (${NatState.winNames[wid]}): لُعبت $n مباراة${mine.isEmpty ? '' : ' • منتخب $c: ${mine.join('، ')}'}');

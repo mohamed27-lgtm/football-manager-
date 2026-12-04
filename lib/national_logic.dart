@@ -201,6 +201,27 @@ extension NationalLogic on GameState {
 
   bool get natFriendlyDone => natFriendlyWeek == week;
 
+  /// اسم التظاهرة التي تؤهل إليها التصفيات: أقرب نسخة قادمة لبطولة اتحاد المنتخب أو لكأس العالم
+  String natQualLabel(String nation) {
+    const contTour = {'uefa': 'euro', 'caf': 'afcon', 'afc': 'asia', 'conmebol': 'copa', 'concacaf': 'gold'};
+    final cont = contTour[nat.conf[nation]];
+    NatTourDef? best;
+    var bestS = 1 << 30;
+    for (final t in kNatTours) {
+      if (t.key != 'wc' && t.key != cont) continue;
+      for (var s = season; s < season + t.cycle; s++) {
+        if (s % t.cycle == t.offset) {
+          if (s < bestS || (s == bestS && t.key == 'wc')) {
+            best = t;
+            bestS = s;
+          }
+          break;
+        }
+      }
+    }
+    return 'تصفيات ${best?.name ?? 'كأس العالم'}';
+  }
+
   /// مباراة منتخبي بالمحرك الكامل: تُستدعى من نافذة دولية فتُعيد النتيجة (لطرف أ، لطرف ب)
   (int, int)? _natJobMatch(String a, String b, bool qual) {
     final job = natJob;
@@ -216,9 +237,10 @@ extension NationalLogic on GameState {
       sim.simulateAll();
       final hg = sim.home.goals, ag = sim.away.goals;
       final gf = a == job ? hg : ag, ga = a == job ? ag : hg;
-      natJobLog.insert(0, [season, a == job ? b : a, gf, ga, qual ? 0 : 1, a == job ? 1 : 0]);
+      final label = qual ? natQualLabel(job) : 'ودية';
+      natJobLog.insert(0, [season, a == job ? b : a, gf, ga, qual ? 0 : 1, a == job ? 1 : 0, label]);
       if (natJobLog.length > 60) natJobLog.removeLast();
-      news.insert(0, '🏅 منتخب $job: $gf-$ga أمام ${a == job ? b : a} (${qual ? 'تصفيات رسمية' : 'ودية'})');
+      news.insert(0, '🏅 منتخب $job: $gf-$ga أمام ${a == job ? b : a} ($label)');
       return (hg, ag);
     } catch (_) {
       return null;

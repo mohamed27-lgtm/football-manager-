@@ -91,7 +91,7 @@ class NationalDashboard extends StatelessWidget {
             child: Row(children: [
               NatCrest('${l[1]}', size: 28),
               const SizedBox(width: 10),
-              Expanded(child: Text('${l[1]} • ${(l[4] as int) == 0 ? 'رسمية' : 'ودية'}', style: const TextStyle(fontWeight: FontWeight.w700))),
+              Expanded(child: Text('${l[1]} • ${l.length > 6 ? l[6] : ((l[4] as int) == 0 ? 'تصفيات رسمية' : 'ودية')}', style: const TextStyle(fontWeight: FontWeight.w700))),
               Text('${l[2]}-${l[3]}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: (l[2] as int) > (l[3] as int) ? const Color(0xFF1FA58A) : ((l[2] as int) < (l[3] as int) ? const Color(0xFFE5533D) : kMuted))),
             ]),
           ),
