@@ -1,5 +1,8 @@
 // ترجمات pt: المفتاح عربي كما في kTr
 const Map<String, String> kTrPt = {
+  '📜 بند فسخ عقد {}: {} (أي نادٍ يدفعه يأخذه دون موافقتك)': '📜 Cláusula de rescisão de {}: {} (qualquer clube que a pague leva-o sem o seu consentimento)',
+  '📜 بند فسخ عقد {} بعد التجديد: {}': '📜 Cláusula de rescisão de {} após renovação: {}',
+  '📜 {} فعّل بند فسخ {} ودفع {} دون موافقتك': '📜 {} ativou a cláusula de {} e pagou {} sem o seu consentimento',
   '😒 راتب {} الضخم أثار غيرة كبار المتقاضين في غرفة الملابس': '😒 O salário enorme de {} gerou ciúmes entre os mais bem pagos do balneário',
   'نجم عالمي: علاوة النجومية': 'Estrela mundial: prêmio de estrelato',
   'نجم كبير: علاوة النجومية': 'Grande estrela: prêmio de estrelato',

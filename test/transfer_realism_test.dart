@@ -115,4 +115,32 @@ void main() {
     }
     expect(seen, isTrue);
   });
+
+  test('آخر سنة بالعقد ترفع طلب التجديد وكل نجم موقَّع يحمل بند فسخ', () {
+    final gs = _newGame(14);
+    final p = gs.user.squad.firstWhere((x) => !x.filler);
+    p.contract = 3;
+    final a = gs.renewDemand(p);
+    p.contract = 1;
+    expect(gs.renewDemand(p), greaterThan(a));
+    expect(gs.clauseFor(p), greaterThan(p.value * 2));
+    var ok = false;
+    for (var s = 0; s < 40 && !ok; s++) {
+      final g = _newGame(500 + s);
+      Player? star;
+      for (final tm in g.teams) {
+        if (tm == g.user) continue;
+        for (final x in tm.squad) {
+          if (!x.filler && x.overall >= 72) star = x;
+        }
+      }
+      if (star == null) continue;
+      g.user.budget = 9999;
+      if (g.completeSigning(star, 1.0, wage: 0.1, years: 3) == null) {
+        expect(star.clause, isNotNull);
+        ok = true;
+      }
+    }
+    expect(ok, isTrue);
+  });
 }

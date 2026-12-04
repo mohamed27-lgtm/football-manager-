@@ -2002,6 +2002,7 @@ class GameState extends ChangeNotifier {
     p.onLoan = false;
     p.morale = 75;
     p.salary = wage;
+    p.clause = p.overall >= 72 ? clauseFor(p) : null;
     // هيكل الرواتب: نجم براتب يفوق كبار المتقاضين يثير غيرة زملائه
     final oldTop = user.squad.where((x) => !x.filler).map((x) => x.wage).fold<double>(0, max);
     final newWage = wage ?? p.wage;
@@ -2020,6 +2021,7 @@ class GameState extends ChangeNotifier {
     freeAgents.removeWhere((x) => x.id == p.id);
     lastDeal = {'id': p.id, 'price': price, 'fee': fee, 'extra': extra, 'from': fromClub, 's': season, 'w': week};
     news.insert(0, '💼 تعاقدت مع ${p.name} مقابل ${money1(price)} + عمولة وكيل ${money1(fee)}$note');
+    if (p.clause != null) news.insert(0, '📜 بند فسخ عقد ${p.name}: ${money1(p.clause!)} (أي نادٍ يدفعه يأخذه دون موافقتك)');
     logOp('تعاقد مع ${p.name} (-${money1(price + fee)})');
     unawaited(save());
     notifyListeners();
@@ -2407,7 +2409,7 @@ class GameState extends ChangeNotifier {
     if (windowOpen && offers.length < 3 && user.squad.length > 17) {
       for (final p in user.squad.where((p) => p.overall >= 72 && p.age <= 31 && !offers.any((o) => o.player == p))) {
         if (rng.nextDouble() > 0.03) continue;
-        final clause = ((p.value * 2.2) * 10).round() / 10;
+        final clause = p.clause ?? ((p.value * 2.2) * 10).round() / 10;
         final rich = [
           ...teams.where((t) => t != user && t.budget >= clause && p.overall >= t.strength - 4),
           ...worldBuyers(p, clause).where((t) => p.overall >= t.strength - 4),
@@ -4391,7 +4393,33 @@ class GameState extends ChangeNotifier {
     if (p.age <= 27) m += 0.2;
     if (p.morale < 50) m += 0.2;
     if (p.overall >= 72) m += 0.15;
-    return max(p.wage, p.baseWage) * m;
+    if (p.contract <= 1) m += 0.08; // آخر سنة: وكيله يملك ورقة ضغط (سيرحل مجاناً)
+    if (p.formAvg >= 7.3) m += 0.1; // في أفضل حالاته فيطلب أكثر
+    if (p.formAvg > 0 && p.formAvg < 6.0) m -= 0.06;
+    if (p.age >= 32) m -= 0.1; // العقود الطويلة للمخضرمين أقل قيمة
+    if (p.promise > 0) m += 0.05;
+    return max(p.wage, p.baseWage) * m.clamp(0.95, 1.8);
+  }
+
+  /// بند فسخ واقعي للنجوم: مضاعف القيمة السوقية (أعلى للشباب)
+  double clauseFor(Player p) => (p.value * (p.age <= 24 ? 3.6 : (p.age <= 29 ? 3.0 : 2.2)) * 10).round() / 10;
+
+  /// نادٍ كبير يفعّل بند فسخ أحد لاعبيك دون موافقتك (فقط أثناء الميركاتو)
+  void _clauseBuyouts() {
+    for (final p in [...user.squad]) {
+      final c = p.clause;
+      if (c == null || p.onLoan || p.filler) continue;
+      final buyers = teams.where((t) => t != user && t.budget >= c && t.squad.length < 30).toList();
+      if (buyers.isEmpty) continue;
+      final chance = 0.035 * (p.morale < 50 ? 2.0 : 1.0) * (p.contract <= 1 ? 1.5 : 1.0);
+      if (rng.nextDouble() >= chance) continue;
+      buyers.sort((a, b) => b.budget.compareTo(a.budget));
+      final to = buyers[rng.nextInt(min(3, buyers.length))];
+      p.clause = null;
+      _moveAi(p, user, to, c);
+      fin.add('sales', c, note: 'تفعيل بند فسخ ${p.name} (${to.name})');
+      news.insert(0, '📜 ${to.name} فعّل بند فسخ ${p.name} ودفع ${money1(c)} دون موافقتك');
+    }
   }
 
   /// المرحلة الثانية من الصفقة: شروط اللاعب الشخصية (راتب ومدة)
@@ -4435,6 +4463,10 @@ class GameState extends ChangeNotifier {
       p.salary = wage;
       p.contract = years;
       p.preClub = null;
+      if (p.overall >= 72) {
+        p.clause = max(p.clause ?? 0, clauseFor(p));
+        news.insert(0, '📜 بند فسخ عقد ${p.name} بعد التجديد: ${money1(p.clause!)}');
+      }
       p.morale = min(100, p.morale + 6);
       _renewRes.remove(p.id);
       news.insert(0, '✍️ جدّدت عقد ${p.name} لـ$years سنوات براتب ${(wage * 1000).round()}K أسبوعياً');

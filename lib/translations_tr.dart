@@ -1,5 +1,8 @@
 // ترجمات tr: المفتاح عربي كما في kTr
 const Map<String, String> kTrTr = {
+  '📜 بند فسخ عقد {}: {} (أي نادٍ يدفعه يأخذه دون موافقتك)': '📜 {} sözleşme fesih bedeli: {} (bunu ödeyen kulüp onayınız olmadan alır)',
+  '📜 بند فسخ عقد {} بعد التجديد: {}': '📜 {} yenileme sonrası fesih bedeli: {}',
+  '📜 {} فعّل بند فسخ {} ودفع {} دون موافقتك': '📜 {}, {} oyuncusunun fesih bedelini ({}) onayınız olmadan ödedi',
   '😒 راتب {} الضخم أثار غيرة كبار المتقاضين في غرفة الملابس': '😒 {} oyuncusunun dev maaşı soyunma odasındaki en çok kazananlarda kıskançlık yarattı',
   'نجم عالمي: علاوة النجومية': 'Dünya yıldızı: yıldızlık primi',
   'نجم كبير: علاوة النجومية': 'Büyük yıldız: yıldızlık primi',

@@ -1,5 +1,8 @@
 // ملف مُولَّد: ترجمات النصوص (العربية → English / Français / Español)
 const Map<String, List<String>> kTr = {
+  '📜 بند فسخ عقد {}: {} (أي نادٍ يدفعه يأخذه دون موافقتك)': ['📜 {}\'s release clause: {} (any club paying it takes him without your consent)', '📜 Clause libératoire de {} : {} (tout club qui la paie le prend sans votre accord)', '📜 Cláusula de rescisión de {}: {} (cualquier club que la pague se lo lleva sin tu consentimiento)'],
+  '📜 بند فسخ عقد {} بعد التجديد: {}': ['📜 {}\'s release clause after renewal: {}', '📜 Clause libératoire de {} après prolongation : {}', '📜 Cláusula de rescisión de {} tras renovar: {}'],
+  '📜 {} فعّل بند فسخ {} ودفع {} دون موافقتك': ['📜 {} triggered {}\'s release clause and paid {} without your consent', '📜 {} a activé la clause libératoire de {} et payé {} sans votre accord', '📜 {} activó la cláusula de {} y pagó {} sin tu consentimiento'],
   '😒 راتب {} الضخم أثار غيرة كبار المتقاضين في غرفة الملابس': ['😒 {}\'s huge wage stirred jealousy among the top earners in the dressing room', '😒 Le salaire énorme de {} a provoqué la jalousie des mieux payés du vestiaire', '😒 El enorme sueldo de {} despertó los celos de los mejor pagados del vestuario'],
   'نجم عالمي: علاوة النجومية': ['World star: star premium', 'Star mondiale : prime de notoriété', 'Estrella mundial: prima de estrellato'],
   'نجم كبير: علاوة النجومية': ['Big star: star premium', 'Grande star : prime de notoriété', 'Gran estrella: prima de estrellato'],

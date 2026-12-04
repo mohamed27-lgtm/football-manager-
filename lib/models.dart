@@ -106,6 +106,7 @@ class Player {
     if (injLog.length > 8) injLog.removeAt(0);
   }
   double? optionFee; // إعارة بخيار/إلزامية شراء
+  double? clause; // بند فسخ العقد (مليون): أي نادٍ يدفعه يأخذ اللاعب دون موافقتك
   bool obligation = false;
   List<Map<String, dynamic>> career = [];
   /// الجوائز: {s: الموسم, c: اسم البطولة/الجائزة, k: league|cup|indiv}
@@ -284,6 +285,7 @@ class Player {
         'ic': injuryCount,
         if (injLog.isNotEmpty) 'il': injLog,
         'opt': optionFee,
+        'rc': clause,
         'obl': obligation,
         'career': career,
         'aw': awards,
@@ -340,6 +342,7 @@ class Player {
         ..injuryCount = (j['ic'] as int?) ?? 0
         ..injLog = [for (final v in (j['il'] as List?) ?? const []) '$v']
         ..optionFee = (j['opt'] as num?)?.toDouble()
+        ..clause = (j['rc'] as num?)?.toDouble()
         ..obligation = (j['obl'] as bool?) ?? false
         ..club = j['club'] as String?
         ..nat = natArabic(j['nat'] as String?)
