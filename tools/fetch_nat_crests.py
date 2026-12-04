@@ -45,7 +45,18 @@ todo = [i for i in isos if i not in done and i not in miss]
 print('todo', len(todo), 'found', len(done), 'miss', len(miss))
 NATIONAL = ('fifa', 'world cup', 'friendl', 'nations', 'qualif', 'euro', 'copa', 'afcon', 'cup of nations', 'asian cup', 'gold cup')
 
-for iso in todo:
+T0 = time.time()
+LIMIT = float(os.environ.get('NAT_MAX_MIN') or 25) * 60
+def flush():
+    OUT.write_text(json.dumps(dict(sorted(done.items())), ensure_ascii=False, indent=0), encoding='utf-8')
+    MISS.parent.mkdir(exist_ok=True)
+    MISS.write_text(json.dumps(sorted(set(miss)), ensure_ascii=False), encoding='utf-8')
+
+errs = 0
+for k, iso in enumerate(todo):
+    if time.time() - T0 > LIMIT:
+        print('time limit reached'); break
+    if k % 10 == 0: flush()
     cand = names(iso)
     if not cand:
         miss.append(iso); continue
@@ -58,7 +69,10 @@ for iso in todo:
             with urllib.request.urlopen(req, timeout=30) as r:
                 body = json.load(r)
         except Exception as e:
-            print('fail', iso, repr(e)[:100]); time.sleep(20); continue
+            errs += 1
+            print('fail', iso, repr(e)[:160])
+            if errs >= 8: print('too many errors, stopping'); flush(); sys.exit(0)
+            time.sleep(5); continue
         for t in body.get('teams') or []:
             if t.get('strSport') != 'Soccer' or not t.get('strBadge') or norm(t.get('strTeam') or '') not in want:
                 continue
