@@ -46,7 +46,7 @@ print('todo', len(todo), 'found', len(done), 'miss', len(miss))
 NATIONAL = ('fifa', 'world cup', 'friendl', 'nations', 'qualif', 'euro', 'copa', 'afcon', 'cup of nations', 'asian cup', 'gold cup')
 
 T0 = time.time()
-LIMIT = float(os.environ.get('NAT_MAX_MIN') or 25) * 60
+LIMIT = float(os.environ.get('NAT_MAX_MIN') or 50) * 60
 def flush():
     OUT.write_text(json.dumps(dict(sorted(done.items())), ensure_ascii=False, indent=0), encoding='utf-8')
     MISS.parent.mkdir(exist_ok=True)
@@ -62,17 +62,24 @@ for k, iso in enumerate(todo):
         miss.append(iso); continue
     want = {norm(c) for c in cand}
     best = None
+    failed = False
     for q in cand[:2]:
-        time.sleep(2.3)
-        try:
-            req = urllib.request.Request(BASE + urllib.parse.quote(q), headers=UA)
-            with urllib.request.urlopen(req, timeout=30) as r:
-                body = json.load(r)
-        except Exception as e:
-            errs += 1
-            print('fail', iso, repr(e)[:160])
-            if errs >= 8: print('too many errors, stopping'); flush(); sys.exit(0)
-            time.sleep(5); continue
+        body = None
+        for attempt in range(3):
+            time.sleep(4.5)
+            try:
+                req = urllib.request.Request(BASE + urllib.parse.quote(q), headers=UA)
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    body = json.load(r)
+                break
+            except Exception as e:
+                errs += 1
+                print('fail', iso, repr(e)[:120])
+                time.sleep(70 if '429' in repr(e) else 8)
+        if body is None:
+            failed = True
+            if errs >= 12: print('too many errors, stopping'); flush(); sys.exit(0)
+            break
         for t in body.get('teams') or []:
             if t.get('strSport') != 'Soccer' or not t.get('strBadge') or norm(t.get('strTeam') or '') not in want:
                 continue
@@ -83,7 +90,7 @@ for k, iso in enumerate(todo):
         if best and best[0] >= 2: break
     if best:
         done[iso] = best[1]; print('ok', iso, best[1][-40:])
-    else:
+    elif not failed:
         miss.append(iso); print('miss', iso)
 
 OUT.write_text(json.dumps(dict(sorted(done.items())), ensure_ascii=False, indent=0), encoding='utf-8')
