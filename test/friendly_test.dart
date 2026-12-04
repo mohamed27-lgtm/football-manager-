@@ -13,6 +13,7 @@ import 'package:football_manager/stadiums.dart';
 import 'package:football_manager/countries.dart';
 import 'package:football_manager/flags.dart';
 import 'package:football_manager/i18n.dart' show foldLatin;
+import 'package:football_manager/translations.dart' show kTr;
 import 'package:football_manager/last_match.dart';
 import 'package:football_manager/world.dart';
 
@@ -46,6 +47,7 @@ void main() {
   offerTests();
   qualTests();
   natPickTests();
+  i18nQualityTests();
   natLabelTests();
   natFriendlyTests();
   natCallTests();
@@ -859,5 +861,26 @@ void natCallTests() {
     expect(gs.natCall.contains(a.id), isFalse);
     gs.toggleCall(a); // مصاب: لا يُضاف من جديد
     expect(gs.natCall.contains(a.id), isFalse);
+  });
+}
+
+void i18nQualityTests() {
+  group('جودة الترجمة', () {
+    final ar = RegExp(r'[\u0600-\u06FF]');
+    test('كل مدخل له ثلاث ترجمات غير فارغة بنفس عدد {} ودون عربية', () {
+      final bad = <String>[];
+      kTr.forEach((k, v) {
+        if (v.length != 3) {
+          bad.add('عدد: $k');
+          return;
+        }
+        for (final x in v) {
+          if (x.trim().isEmpty) bad.add('فارغ: $k');
+          if (k != 'العربية' && ar.hasMatch(x)) bad.add('عربية: $k');
+          if ('{}'.allMatches(x).length != '{}'.allMatches(k).length) bad.add('{}: $k');
+        }
+      });
+      expect(bad, isEmpty);
+    });
   });
 }
