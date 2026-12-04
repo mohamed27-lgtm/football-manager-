@@ -1,5 +1,15 @@
 // ملف مُولَّد: ترجمات النصوص (العربية → English / Français / Español)
 const Map<String, List<String>> kTr = {
+  'مكافأة الهدف/التمريرة': ['Goal/assist bonus', 'Prime par but/passe', 'Prima por gol/asistencia'],
+  'بدون': ['None', 'Aucune', 'Ninguna'],
+  'تُدفع نهاية الموسم • تعادل {} أسبوعياً بنظره': ['Paid at season end • worth {} a week in his eyes', 'Versée en fin de saison • équivaut à {} par semaine pour lui', 'Se paga al final de la temporada • equivale a {} semanales para él'],
+  'عمولة الوكيل': ['Agent commission', 'Commission de l\'agent', 'Comisión del agente'],
+  'مخفّضة': ['Reduced', 'Réduite', 'Reducida'],
+  'قياسية': ['Standard', 'Standard', 'Estándar'],
+  'أرخص بـ30% لكن اللاعب يطلب أكثر': ['30% cheaper but the player asks for more', '30 % moins cher mais le joueur demande plus', '30% más barata pero el jugador pide más'],
+  'أغلى بـ40% لكن الوكيل يسهّل الشروط': ['40% pricier but the agent eases the terms', '40 % plus chère mais l\'agent facilite les conditions', '40% más cara pero el agente facilita las condiciones'],
+  'النسبة المعتادة': ['The usual rate', 'Le taux habituel', 'La tarifa habitual'],
+  '💵 دفعت {} مكافأة أهداف لـ{} ({} مساهمة)': ['💵 Paid {} in goal bonuses to {} ({} contributions)', '💵 {} versés en primes de buts à {} ({} contributions)', '💵 Pagaste {} en primas por goles a {} ({} contribuciones)'],
   '🧾 صفقة {} بالدفعات: {} الآن و4 دفعات أسبوعية بقيمة {}': ['🧾 {} deal in instalments: {} now and 4 weekly payments of {}', '🧾 Transfert de {} en plusieurs versements : {} maintenant et 4 paiements hebdomadaires de {}', '🧾 Fichaje de {} a plazos: {} ahora y 4 pagos semanales de {}'],
   '🧾 سدّدت آخر دفعة من صفقة {}': ['🧾 Paid the last instalment of the {} deal', '🧾 Dernier versement du transfert de {} réglé', '🧾 Pagaste el último plazo del fichaje de {}'],
   '📜 بند فسخ عقد {}: {} (أي نادٍ يدفعه يأخذه دون موافقتك)': ['📜 {}\'s release clause: {} (any club paying it takes him without your consent)', '📜 Clause libératoire de {} : {} (tout club qui la paie le prend sans votre accord)', '📜 Cláusula de rescisión de {}: {} (cualquier club que la pague se lo lleva sin tu consentimiento)'],

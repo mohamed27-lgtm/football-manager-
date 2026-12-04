@@ -1,5 +1,15 @@
 // ترجمات tr: المفتاح عربي كما في kTr
 const Map<String, String> kTrTr = {
+  'مكافأة الهدف/التمريرة': 'Gol/asist primi',
+  'بدون': 'Yok',
+  'تُدفع نهاية الموسم • تعادل {} أسبوعياً بنظره': 'Sezon sonunda ödenir • onun gözünde haftalık {} değerinde',
+  'عمولة الوكيل': 'Menajer komisyonu',
+  'مخفّضة': 'Düşük',
+  'قياسية': 'Standart',
+  'أرخص بـ30% لكن اللاعب يطلب أكثر': '%30 daha ucuz ama oyuncu daha fazla ister',
+  'أغلى بـ40% لكن الوكيل يسهّل الشروط': '%40 daha pahalı ama menajer şartları kolaylaştırır',
+  'النسبة المعتادة': 'Olağan oran',
+  '💵 دفعت {} مكافأة أهداف لـ{} ({} مساهمة)': '💵 {} tutarında gol primi {} oyuncusuna ödendi ({} katkı)',
   '🧾 صفقة {} بالدفعات: {} الآن و4 دفعات أسبوعية بقيمة {}': '🧾 {} transferi taksitle: şimdi {} ve haftalık 4 taksit ({})',
   '🧾 سدّدت آخر دفعة من صفقة {}': '🧾 {} transferinin son taksiti ödendi',
   '📜 بند فسخ عقد {}: {} (أي نادٍ يدفعه يأخذه دون موافقتك)': '📜 {} sözleşme fesih bedeli: {} (bunu ödeyen kulüp onayınız olmadan alır)',

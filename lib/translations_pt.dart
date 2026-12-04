@@ -1,5 +1,15 @@
 // ترجمات pt: المفتاح عربي كما في kTr
 const Map<String, String> kTrPt = {
+  'مكافأة الهدف/التمريرة': 'Prémio por golo/assistência',
+  'بدون': 'Nenhum',
+  'تُدفع نهاية الموسم • تعادل {} أسبوعياً بنظره': 'Paga no fim da época • vale {} por semana para ele',
+  'عمولة الوكيل': 'Comissão do agente',
+  'مخفّضة': 'Reduzida',
+  'قياسية': 'Padrão',
+  'أرخص بـ30% لكن اللاعب يطلب أكثر': '30% mais barata mas o jogador pede mais',
+  'أغلى بـ40% لكن الوكيل يسهّل الشروط': '40% mais cara mas o agente facilita as condições',
+  'النسبة المعتادة': 'A taxa habitual',
+  '💵 دفعت {} مكافأة أهداف لـ{} ({} مساهمة)': '💵 Pagou {} em prémios de golos a {} ({} contribuições)',
   '🧾 صفقة {} بالدفعات: {} الآن و4 دفعات أسبوعية بقيمة {}': '🧾 Contratação de {} em prestações: {} agora e 4 pagamentos semanais de {}',
   '🧾 سدّدت آخر دفعة من صفقة {}': '🧾 Pagou a última prestação da contratação de {}',
   '📜 بند فسخ عقد {}: {} (أي نادٍ يدفعه يأخذه دون موافقتك)': '📜 Cláusula de rescisão de {}: {} (qualquer clube que a pague leva-o sem o seu consentimento)',

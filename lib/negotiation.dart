@@ -118,6 +118,8 @@ void showNegotiation(BuildContext context, GameState gs, Player p) {
   var wage = (dem0 * 1000).round() / 1000;
   var years = 4;
   var tries = 0;
+  var gBonus = 0.0; // مكافأة لكل هدف/تمريرة (مليون)
+  var aMode = 1; // 0 عمولة مخفضة، 1 قياسية، 2 مرتفعة
   final why = gs.priceFactors(p);
   var msg = 'السعر المطلوب ${money(ask)}${p.club != null ? ' من ${p.club}' : ''}. قدّم عرضك؛ البائع قد يقبل أو يطلب أكثر. أي عرض أقل من 72% من السعر يُعد مهيناً ويقطع المفاوضات.${why.isEmpty ? '' : '\nعوامل السعر: ${why.map((e) => '${e.$1} (${e.$2 > 1 ? '↑' : '↓'})').join(' • ')}'}\nاللاعب: ${TransferRealism.interestNames[intr.$1]}${intr.$2.isEmpty ? '' : ' (${intr.$2.join('، ')})'}.';
 
@@ -127,7 +129,7 @@ void showNegotiation(BuildContext context, GameState gs, Player p) {
     isScrollControlled: true,
     showDragHandle: true,
     builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
-      final fee = gs.agentFeeFor(p, stage == 1 ? offer : agreed);
+      final fee = gs.agentFeeFor(p, stage == 1 ? offer : agreed, mode: stage == 1 ? 1 : aMode);
       final bonus = stage == 2 ? gs.renewBonus(wage) : 0.0;
       Widget stageBody;
       if (stage == 1) {
@@ -146,6 +148,8 @@ void showNegotiation(BuildContext context, GameState gs, Player p) {
           _stepper('الراتب الأسبوعي', wageK(wage), 'اللاعب يطلب ${wageK(dem)}', done || wage <= wLo ? null : () => set(() => wage = max(wLo, ((wage - 0.005) * 1000).round() / 1000)), done || wage >= wHi ? null : () => set(() => wage = min(wHi, ((wage + 0.005) * 1000).round() / 1000))),
           _stepper('مدة العقد', '$years ${years == 1 ? 'سنة' : 'سنوات'}', 'من 5 سنوات', done || years <= 1 ? null : () => set(() => years--), done || years >= 5 ? null : () => set(() => years++)),
           _stepper('مكافأة التوقيع', money2(bonus), 'عمولة الوكيل ${money2(gs.agentFee(bonus))}', null, null),
+          if (p.pos != Pos.gk) _stepper('مكافأة الهدف/التمريرة', gBonus == 0 ? 'بدون' : money2(gBonus), 'تُدفع نهاية الموسم • تعادل ${wageK(gs.goalBonusWeekly(p, gBonus))} أسبوعياً بنظره', done || gBonus <= 0 ? null : () => set(() => gBonus = max(0, ((gBonus - 0.05) * 100).round() / 100)), done || gBonus >= 0.5 ? null : () => set(() => gBonus = min(0.5, ((gBonus + 0.05) * 100).round() / 100))),
+          _stepper('عمولة الوكيل', const ['مخفّضة', 'قياسية', 'مرتفعة'][aMode], aMode == 0 ? 'أرخص بـ30% لكن اللاعب يطلب أكثر' : (aMode == 2 ? 'أغلى بـ40% لكن الوكيل يسهّل الشروط' : 'النسبة المعتادة'), done || aMode <= 0 ? null : () => set(() => aMode--), done || aMode >= 2 ? null : () => set(() => aMode++)),
           Text('الصفقة ${money(agreed)} + عمولة ${money(fee)}', style: const TextStyle(color: kMuted, fontSize: 12)),
         ]);
       }
@@ -217,9 +221,9 @@ void showNegotiation(BuildContext context, GameState gs, Player p) {
                           }
                         } else {
                           tries++;
-                          final r = gs.playerSignOffer(p, wage, years, tries);
+                          final r = gs.playerSignOffer(p, wage, years, tries, goalBonus: gBonus, agentMode: aMode);
                           if (r.status == 'accept') {
-                            final err = gs.completeSigning(p, agreed, wage: wage, years: years, bonus: bonus);
+                            final err = gs.completeSigning(p, agreed, wage: wage, years: years, bonus: bonus, goalBonus: gBonus, agentMode: aMode);
                             gs.endNegotiation(p);
                             Navigator.pop(ctx);
                             ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'تمت الصفقة ✅')));

@@ -161,4 +161,23 @@ void main() {
     }
     expect(ok, isTrue);
   });
+
+  test('مكافأة الأهداف تعوّض الراتب، وعمولة الوكيل تغيّر الكلفة والطلب', () {
+    final g = _newGame(21);
+    Player? fw;
+    for (final tm in g.teams) {
+      for (final x in tm.squad) {
+        if (tm != g.user && !x.filler && x.pos == Pos.att) fw = x;
+      }
+    }
+    final p = fw!;
+    expect(g.goalBonusWeekly(p, 0.5), greaterThan(g.goalBonusWeekly(p, 0.1)));
+    expect(g.agentFeeFor(p, 10, mode: 0), lessThan(g.agentFeeFor(p, 10)));
+    expect(g.agentFeeFor(p, 10, mode: 2), greaterThan(g.agentFeeFor(p, 10)));
+    final w = g.signDemand(p) * 0.9;
+    final plain = g.playerSignOffer(p, w, 3, 1);
+    final withBonus = g.playerSignOffer(p, w, 3, 1, goalBonus: 0.5);
+    expect(plain.status == 'accept', isFalse);
+    expect(withBonus.status == 'accept', isTrue);
+  });
 }

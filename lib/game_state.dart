@@ -1874,8 +1874,14 @@ class GameState extends ChangeNotifier {
 
   /// عمولة الوكيل تتأثر بنجومية اللاعب: وكلاء النجوم أغلى (حتى 9%) ووكلاء الناشئين أرخص
   double agentRate(Player p) => p.overall >= 80 ? 0.09 : (p.overall >= 72 ? 0.07 : (p.overall < 62 ? 0.04 : 0.05));
-  double agentFeeFor(Player p, double price) =>
-      price <= 0 ? 0 : max(0.1, (price * agentRate(p) * (1 - 0.1 * (staff['director'] ?? 0)) * 10).round() / 10);
+  /// نمط العمولة: 0 مخفّضة (−30% لكن اللاعب يطلب أكثر)، 1 قياسية، 2 مرتفعة (+40% والوكيل يسهّل الشروط)
+  static const agentFeeMul = [0.7, 1.0, 1.4];
+  static const agentDemandMul = [1.06, 1.0, 0.96];
+  double agentFeeFor(Player p, double price, {int mode = 1}) =>
+      price <= 0 ? 0 : max(0.1, (price * agentRate(p) * agentFeeMul[mode] * (1 - 0.1 * (staff['director'] ?? 0)) * 10).round() / 10);
+
+  /// القيمة الأسبوعية المتوقعة لمكافأة الأهداف التي يحسبها اللاعب مقابل الراتب
+  double goalBonusWeekly(Player p, double bonus) => bonus * (p.pos == Pos.att ? 14 : (p.pos == Pos.mid ? 7 : (p.pos == Pos.def ? 2 : 0))) / 38;
 
   /// نظام الدفعات: الصفقة الكبيرة (≥ نصف ميزانيتك و5M فأكثر) تُسدَّد 40% فوراً والباقي على 4 أسابيع
   bool installmentDeal(double price) => price >= 5 && price >= user.budget * 0.5;
@@ -1973,13 +1979,13 @@ class GameState extends ChangeNotifier {
   String? buy(Player p) => completeSigning(p, buyPrice(p));
 
   /// إتمام الصفقة: عمولة الوكيل + الفحص الطبي (قد يُلغي الصفقة أو يكشف إصابة)
-  String? completeSigning(Player p, double price, {double? wage, int? years, double bonus = 0}) {
+  String? completeSigning(Player p, double price, {double? wage, int? years, double bonus = 0, double goalBonus = 0, int agentMode = 1}) {
     final werr = _incomingErr(p.free);
     if (werr != null) return werr;
     if (user.squad.length >= 30) return 'التشكيلة ممتلئة (30 لاعباً كحد أقصى)';
     final refused = _refusal(p);
     if (refused != null) return refused;
-    final fee = agentFeeFor(p, price);
+    final fee = agentFeeFor(p, price, mode: agentMode);
     final extra = bonus + agentFee(bonus);
     final inst = !p.free && installmentDeal(price);
     final upfront = inst ? price * 0.4 : price;
@@ -2037,6 +2043,7 @@ class GameState extends ChangeNotifier {
     p.onLoan = false;
     p.morale = 75;
     p.salary = wage;
+    p.goalBonus = goalBonus;
     p.clause = p.overall >= 72 ? clauseFor(p) : null;
     // هيكل الرواتب: نجم براتب يفوق كبار المتقاضين يثير غيرة زملائه
     final oldTop = user.squad.where((x) => !x.filler).map((x) => x.wage).fold<double>(0, max);
@@ -3137,6 +3144,12 @@ class GameState extends ChangeNotifier {
         p.load = 0;
         p.injuredWeeks = max(0, p.injuredWeeks - 12);
         p.suspendedMatches = 0;
+        if (t == user && p.goalBonus > 0 && p.goals + p.assists > 0) {
+          final pay = p.goalBonus * (p.goals + p.assists);
+          user.budget -= pay;
+          fin.add('renewals', pay, note: 'مكافأة أهداف ${p.name}');
+          news.insert(0, '💵 دفعت ${money1(pay)} مكافأة أهداف لـ${p.name} (${p.goals + p.assists} مساهمة)');
+        }
         p.goals = 0;
         p.assists = 0;
         p.apps = 0;
@@ -4469,9 +4482,9 @@ class GameState extends ChangeNotifier {
     return max(p.wage, p.baseWage) * m;
   }
 
-  NegoResult playerSignOffer(Player p, double wage, int years, int tries) {
-    final dem = signDemand(p);
-    var score = wage / dem;
+  NegoResult playerSignOffer(Player p, double wage, int years, int tries, {double goalBonus = 0, int agentMode = 1}) {
+    final dem = signDemand(p) * agentDemandMul[agentMode];
+    var score = (wage + goalBonusWeekly(p, goalBonus)) / dem;
     if (p.age <= 24 && years >= 4) score += 0.04; // الشاب يحب الأمان
     if (p.age >= 31 && years >= 4) score -= 0.04;
     if (score >= 1.0) return const NegoResult('accept', null, 'وافق اللاعب على الشروط الشخصية');
