@@ -99,7 +99,7 @@ class SettingsScreen extends StatelessWidget {
           builder: (context, snap) => ListView(padding: const EdgeInsets.fromLTRB(14, 0, 14, 20), children: [
             _group(tr('عام'), [
               _tile(Icons.language_rounded, blue, tr('اللغة'),
-                  trailing: _val(const {'ar': 'العربية', 'en': 'English', 'fr': 'Français', 'es': 'Español'}[s.lang] ?? ''), onTap: () => showLanguageSheet(context)),
+                  trailing: _val(const {'ar': 'العربية', 'en': 'English', 'fr': 'Français', 'es': 'Español', 'tr': 'Türkçe', 'pt': 'Português'}[s.lang] ?? ''), onTap: () => showLanguageSheet(context)),
               _tile(Icons.notifications_none_rounded, red, tr('الإشعارات'), trailing: Switch(value: s.notifs, onChanged: (v) => s.set(notifs: v))),
               _tile(Icons.calendar_month_rounded, teal, tr('الإشعار بالمباريات'), trailing: Switch(value: s.matchNotifs, onChanged: (v) => s.set(matchNotifs: v))),
             ]),

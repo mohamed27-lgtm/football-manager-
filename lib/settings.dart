@@ -14,7 +14,7 @@ class AppSettings extends ChangeNotifier {
   bool pitchAnim = true;
   bool notifs = true, matchNotifs = true, sounds = true; // تفضيلات محفوظة (الإشعارات والأصوات تُفعَّل لاحقاً)
   String themeMode = 'light'; // dark | light | system
-  String lang = 'ar'; // ar | en | fr | es
+  String lang = 'ar'; // ar | en | fr | es | tr | pt
   bool lightFor(Brightness b) => themeMode == 'light' || (themeMode == 'system' && b == Brightness.light);
 
   Future<void> load() async {

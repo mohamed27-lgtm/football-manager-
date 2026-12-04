@@ -9,6 +9,8 @@ const kLangs = <(String, String, String)>[
   ('en', 'English', 'gb'),
   ('fr', 'Français', 'fr'),
   ('es', 'Español', 'es'),
+  ('tr', 'Türkçe', 'tr'),
+  ('pt', 'Português', 'br'),
 ];
 
 Widget _flag(String iso, double w) => ClipRRect(borderRadius: BorderRadius.circular(5), child: flagAsset(iso, w: w, h: w * 0.68));
@@ -76,4 +78,4 @@ Future<void> showLanguageSheet(BuildContext context) async {
   ctl.dispose();
 }
 
-const _choose = {'ar': 'اختيار', 'en': 'Select', 'fr': 'Choisir', 'es': 'Elegir'};
+const _choose = {'ar': 'اختيار', 'en': 'Select', 'fr': 'Choisir', 'es': 'Elegir', 'tr': 'Seç', 'pt': 'Escolher'};

@@ -14,7 +14,7 @@ class SectionsPage extends StatelessWidget {
   final VoidCallback onLogout;
   const SectionsPage({super.key, required this.name, required this.email, required this.saves, required this.onLogout});
 
-  static const _langNames = {'ar': 'العربية', 'en': 'English', 'fr': 'Français', 'es': 'Español'};
+  static const _langNames = {'ar': 'العربية', 'en': 'English', 'fr': 'Français', 'es': 'Español', 'tr': 'Türkçe', 'pt': 'Português'};
 
   @override
   Widget build(BuildContext context) {

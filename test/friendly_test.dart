@@ -14,6 +14,8 @@ import 'package:football_manager/countries.dart';
 import 'package:football_manager/flags.dart';
 import 'package:football_manager/i18n.dart' show foldLatin;
 import 'package:football_manager/translations.dart' show kTr;
+import 'package:football_manager/translations_tr.dart' show kTrTr;
+import 'package:football_manager/translations_pt.dart' show kTrPt;
 import 'package:football_manager/last_match.dart';
 import 'package:football_manager/world.dart';
 
@@ -882,5 +884,21 @@ void i18nQualityTests() {
       });
       expect(bad, isEmpty);
     });
+    for (final e in {'tr': kTrTr, 'pt': kTrPt}.entries) {
+      test('ترجمة ${e.key}: مفاتيح موجودة وقوالب {} سليمة ودون عربية وكاملة', () {
+        final bad = <String>[];
+        for (final k in kTr.keys) {
+          final v = e.value[k];
+          if (v == null) {
+            bad.add('ناقص: $k');
+            continue;
+          }
+          if ('{}'.allMatches(v).length != '{}'.allMatches(k).length) bad.add('{}: $k');
+          if (k != 'العربية' && ar.hasMatch(v)) bad.add('عربية: $k');
+        }
+        expect(e.value.keys.where((k) => !kTr.containsKey(k)), isEmpty);
+        expect(bad, isEmpty);
+      });
+    }
   });
 }
