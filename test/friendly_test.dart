@@ -855,7 +855,9 @@ void natCallTests() {
     final called = gs.natCalledFor(false).map((p) => p.id).toSet();
     expect(called.contains(a.id) || called.contains(b.id) || called.contains(c.id), isFalse);
     expect(called.length, greaterThanOrEqualTo(14));
-    gs.toggleCall(a); // لا يُضاف مصاب
-    expect(gs.natCall.contains(a.id), isTrue); // كان موجوداً في القائمة فيُزال
+    gs.toggleCall(a); // كان في القائمة فيُزال
+    expect(gs.natCall.contains(a.id), isFalse);
+    gs.toggleCall(a); // مصاب: لا يُضاف من جديد
+    expect(gs.natCall.contains(a.id), isFalse);
   });
 }

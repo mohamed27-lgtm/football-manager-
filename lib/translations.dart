@@ -1,5 +1,9 @@
 // ملف مُولَّد: ترجمات النصوص (العربية → English / Français / Español)
 const Map<String, List<String>> kTr = {
+  'اعتزل اللعب الدولي': ['Retired from international football', 'A pris sa retraite internationale', 'Se retiró del fútbol internacional'],
+  'مرهق — ناديه يطلب إراحته': ['Exhausted — his club asks for rest', 'Fatigué — son club demande du repos', 'Cansado — su club pide descanso'],
+  'ناديه رفض الإفراج عنه في الودية': ['His club refused to release him for the friendly', 'Son club a refusé de le libérer pour le match amical', 'Su club se negó a cederlo para el amistoso'],
+  'صغير جداً على المنتخب الأول': ['Too young for the senior team', 'Trop jeune pour la sélection A', 'Demasiado joven para la absoluta'],
   'الودية تُلعب في نوافذ الفيفا فقط': ['Friendlies are played in FIFA windows only', 'Les matchs amicaux se jouent uniquement pendant les trêves FIFA', 'Los amistosos solo se juegan en fechas FIFA'],
   'تصفيات رسمية': ['Official qualifiers', 'Qualifications officielles', 'Clasificatorias oficiales'],
   'اختر منتخباً لتدريبه': ['Pick a national team to coach', 'Choisir une sélection à entraîner', 'Elige una selección para dirigir'],
