@@ -9,9 +9,24 @@ extension NationalLogic on GameState {
     return l;
   }
 
+  /// صعوبات الاستدعاء الواقعية: يعيد سبب تعذّر استدعاء اللاعب (أو null إن كان متاحاً).
+  /// الإصابة والإيقاف والإرهاق والتقاعد الدولي تسري دائماً؛ ورفض الأندية للإفراج عن نجومها في الودية فقط.
+  String? natCallBlock(Player p, {bool friendly = false}) {
+    if (p.injuredWeeks > 0) return 'مصاب (${p.injuredWeeks} أسابيع)';
+    if (p.suspendedMatches > 0) return 'موقوف';
+    if (!p.registered) return 'غير مسجّل في ناديه';
+    if (p.age < 17) return 'صغير جداً على المنتخب الأول';
+    if (p.age >= 35 || (p.age >= 33 && p.id.hashCode % 3 == 0)) return 'اعتزل اللعب الدولي';
+    if (p.fitness < 50) return 'مرهق — ناديه يطلب إراحته';
+    if (friendly && p.overall >= 80 && (p.id.hashCode ^ (season * 7919 + nat.winDone.length * 104729)).abs() % 100 < 22) {
+      return 'ناديه رفض الإفراج عنه في الودية';
+    }
+    return null;
+  }
+
   /// أفضل تشكيلة 4-3-3 + مقاعد: حارسان و8 مدافعين... حتى 23 لاعباً
-  List<Player> natBestCall(String nation, {int size = 23}) {
-    final all = natPlayers(nation).where((e) => e.$1.available).map((e) => e.$1).toList();
+  List<Player> natBestCall(String nation, {int size = 23, bool friendly = false, Set<int> skip = const {}}) {
+    final all = natPlayers(nation).where((e) => natCallBlock(e.$1, friendly: friendly) == null && !skip.contains(e.$1.id)).map((e) => e.$1).toList();
     final out = <Player>[];
     void take(Pos p, int n) => out.addAll(all.where((x) => x.pos == p && !out.contains(x)).take(n));
     take(Pos.gk, 3);
@@ -82,13 +97,18 @@ extension NationalLogic on GameState {
     return t;
   }
 
-  List<Player> get natCalled {
+  List<Player> get natCalled => natCalledFor(false);
+
+  /// قائمتك الفعلية: من اخترتهم ممن لا مانع من استدعائهم الآن، وتُكمَّل تلقائياً إن نقصت عن 14
+  List<Player> natCalledFor(bool friendly, {Set<int> skip = const {}}) {
     final job = natJob;
     if (job == null) return const [];
     final ids = natCall.toSet();
     final pool = [for (final e in natPlayers(job)) e.$1];
-    final l = [for (final p in pool) if (ids.contains(p.id)) p];
-    return l.length >= 14 ? l : natBestCall(job);
+    final l = [for (final p in pool) if (ids.contains(p.id) && !skip.contains(p.id) && natCallBlock(p, friendly: friendly) == null) p];
+    if (l.length >= 14) return l;
+    final have = {for (final p in l) p.id};
+    return [...l, ...natBestCall(job, friendly: friendly, skip: {...skip, ...have})].take(max(14, l.length)).toList();
   }
 
   /// عروض المنتخبات تأتي حسب حاجة المنتخب: نتائج متعثرة أو تصنيف يتراجع، وبما يناسب سمعتك
@@ -167,7 +187,7 @@ extension NationalLogic on GameState {
   void toggleCall(Player p) {
     if (natJob == null) return;
     if (!natCall.remove(p.id)) {
-      if (natCall.length >= 26) return;
+      if (natCall.length >= 26 || natCallBlock(p) != null) return;
       natCall.add(p.id);
     }
     notifyListeners();
@@ -250,7 +270,15 @@ extension NationalLogic on GameState {
   (int, int)? _natJobMatch(String a, String b, bool qual) {
     final job = natJob;
     if (job == null || (a != job && b != job)) return null;
-    final mine = _natTeam(job, call: natCalled);
+    // انسحابات اللحظة الأخيرة: إصابة في التدريب أو ظرف طارئ، فيُستبدل اللاعب بالأفضل المتاح
+    final out = <Player>[];
+    for (final p in natCalledFor(!qual)) {
+      if (rng.nextDouble() < 0.025 + (p.fitness < 70 ? 0.03 : 0)) out.add(p);
+    }
+    if (out.isNotEmpty) {
+      news.insert(0, '⚠️ انسحب من قائمة منتخب $job قبل المباراة: ${out.take(3).map((p) => p.name).join('، ')}');
+    }
+    final mine = _natTeam(job, call: natCalledFor(!qual, skip: {for (final p in out) p.id}));
     final opp = _natTeam(a == job ? b : a);
     final backup = <Player, List<num>>{
       for (final p in [...mine.squad, ...opp.squad]) p: [p.apps, p.goals, p.assists, p.rated, p.ratingSum, p.yellows, p.suspendedMatches],

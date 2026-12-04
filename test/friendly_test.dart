@@ -48,6 +48,7 @@ void main() {
   natPickTests();
   natLabelTests();
   natFriendlyTests();
+  natCallTests();
   ratingTests();
   awardTests();
 
@@ -833,5 +834,28 @@ void natFriendlyTests() {
       expect(err, isNotNull);
       expect(err!.contains('نوافذ'), isTrue);
     }
+  });
+}
+
+void natCallTests() {
+  test('صعوبات الاستدعاء: المصاب والمعتزل والمرهق لا يُستدعون ولا يدخلون القائمة', () {
+    final gs = _newGame(44);
+    gs.ensureNat();
+    final nation = gs.nat.pubRanking.firstWhere((n) => gs.natPlayers(n).length >= 20);
+    expect(gs.chooseNatJob(nation), isNull);
+    final pool = gs.natPlayers(nation).map((e) => e.$1).toList();
+    final a = pool[0], b = pool[1], c = pool[2];
+    a.injuredWeeks = 3;
+    b.age = 36;
+    c.fitness = 40;
+    expect(gs.natCallBlock(a), contains('مصاب'));
+    expect(gs.natCallBlock(b), contains('اعتزل'));
+    expect(gs.natCallBlock(c), contains('مرهق'));
+    gs.natCall = [for (final p in pool.take(20)) p.id];
+    final called = gs.natCalledFor(false).map((p) => p.id).toSet();
+    expect(called.contains(a.id) || called.contains(b.id) || called.contains(c.id), isFalse);
+    expect(called.length, greaterThanOrEqualTo(14));
+    gs.toggleCall(a); // لا يُضاف مصاب
+    expect(gs.natCall.contains(a.id), isTrue); // كان موجوداً في القائمة فيُزال
   });
 }

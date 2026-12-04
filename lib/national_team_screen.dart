@@ -212,25 +212,46 @@ class CallupScreen extends StatelessWidget {
               ),
             ),
             body: ListView(padding: const EdgeInsets.all(14), children: [
-              const Text('اختر من 14 إلى 26 لاعباً. غير المتاحين (مصابون/موقوفون) لا يلعبون.', style: TextStyle(color: kMuted, fontSize: 12.5)),
+              const Text('اختر من 14 إلى 26 لاعباً. لا يُستدعى المصاب والموقوف والمرهق ومن اعتزل دولياً، وقد ترفض الأندية الإفراج عن نجومها في الوديات، وقد ينسحب بعضهم قبل المباراة.', style: TextStyle(color: kMuted, fontSize: 12.5, height: 1.5)),
               const SizedBox(height: 8),
               for (final e in pool.take(80))
-                InkWell(
-                  onTap: () => gs.toggleCall(e.$1),
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 6),
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(12), border: Border.all(color: sel.contains(e.$1.id) ? kPrimary : kLine, width: sel.contains(e.$1.id) ? 2 : 1)),
-                    child: Row(children: [
-                      playerFace(e.$1, 38),
-                      const SizedBox(width: 10),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(e.$1.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)), Text('${e.$1.pos.short} • ${e.$2.name}${e.$1.available ? '' : ' • غير متاح'}', style: TextStyle(color: e.$1.available ? kMuted : const Color(0xFFE5533D), fontSize: 11.5))])),
-                      ratingRing(e.$1.overall, size: 34),
-                      const SizedBox(width: 6),
-                      Icon(sel.contains(e.$1.id) ? Icons.check_circle_rounded : Icons.circle_outlined, color: sel.contains(e.$1.id) ? kPrimary : kMuted),
-                    ]),
-                  ),
-                ),
+                Builder(builder: (context) {
+                  final hard = gs.natCallBlock(e.$1);
+                  final soft = hard == null ? gs.natCallBlock(e.$1, friendly: true) : null;
+                  final on = sel.contains(e.$1.id) && hard == null;
+                  return InkWell(
+                    onTap: () {
+                      if (hard != null) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${e.$1.name}: $hard')));
+                        return;
+                      }
+                      gs.toggleCall(e.$1);
+                    },
+                    child: Opacity(
+                      opacity: hard == null ? 1 : 0.5,
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(12), border: Border.all(color: on ? kPrimary : kLine, width: on ? 2 : 1)),
+                        child: Row(children: [
+                          playerFace(e.$1, 38),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(e.$1.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                              Text('${e.$1.pos.short} • ${e.$1.age} سنة • ${e.$2.name}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 11.5)),
+                              if (hard != null) Text('⛔ $hard', style: const TextStyle(color: Color(0xFFE5533D), fontSize: 11.5, fontWeight: FontWeight.w800)),
+                              if (soft != null) Text('⚠️ في الودية: $soft', style: const TextStyle(color: Color(0xFFF5A524), fontSize: 11.5, fontWeight: FontWeight.w800)),
+                            ]),
+                          ),
+                          ratingRing(e.$1.overall, size: 34),
+                          const SizedBox(width: 6),
+                          Icon(on ? Icons.check_circle_rounded : Icons.circle_outlined, color: on ? kPrimary : kMuted),
+                        ]),
+                      ),
+                    ),
+                  );
+                }),
             ]),
           );
         },
