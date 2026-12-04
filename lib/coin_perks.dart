@@ -98,6 +98,8 @@ extension CoinPerks on GameState {
     Wallet.i.spend(costRetry);
     _reserve.remove(p.id);
     _rivalHeat.remove(p.id);
+    negoLockMap.remove(p.id);
+    if (p.club != null) clubAngerMap.remove(p.club!);
     notifyListeners();
     return null;
   }

@@ -37,6 +37,7 @@ part 'jobs_logic.dart';
 part 'intl_logic.dart';
 part 'world_leagues.dart';
 part 'national_logic.dart';
+part 'transfer_realism.dart';
 
 class NextMatch {
   final String comp, round, time;
@@ -504,6 +505,9 @@ class GameState extends ChangeNotifier {
 
   final List<Player> loanedOut = [];
   final Map<int, double> _reserve = {};
+  /// قفل التفاوض بعد انسحاب البائع/اللاعب (معرّف اللاعب ← زمن مطلق season*100+week) وغضب النادي من عرض مهين
+  final Map<int, int> negoLockMap = {};
+  final Map<String, int> clubAngerMap = {};
   Cup? domestic, continental, europa, conference, superCup, cwc, ic, euroSuper;
   int userSlotsEl = 0, userSlotsCo = 0;
   List<Cup> get allCups => [for (final c in [domestic, continental, europa, conference, superCup, euroSuper, ic, cwc]) if (c != null) c];
@@ -753,6 +757,12 @@ class GameState extends ChangeNotifier {
     windowExtUntil = (j['wxu'] as int?) ?? -1;
     windowExtSeason = (j['wxs'] as int?) ?? -1;
     priorityUntil = (j['pru'] as int?) ?? -1;
+    for (final e in ((j['nlk'] as Map?) ?? const {}).entries) {
+      negoLockMap[int.parse(e.key.toString())] = (e.value as num).toInt();
+    }
+    for (final e in ((j['cng'] as Map?) ?? const {}).entries) {
+      clubAngerMap[e.key.toString()] = (e.value as num).toInt();
+    }
     prioritySeason = (j['prs'] as int?) ?? -1;
     healSeason = (j['hls'] as int?) ?? -1;
     legendSeason = (j['lgs'] as int?) ?? -1;
@@ -1068,6 +1078,8 @@ class GameState extends ChangeNotifier {
         'wxu': windowExtUntil,
         'wxs': windowExtSeason,
         'pru': priorityUntil,
+        'nlk': {for (final e in negoLockMap.entries) '${e.key}': e.value},
+        'cng': clubAngerMap,
         'prs': prioritySeason,
         'hls': healSeason,
         'lgs': legendSeason,
@@ -1827,18 +1839,26 @@ class GameState extends ChangeNotifier {
     if (p.contract >= 4) f.add(('عقد طويل يحصّن سعره', 1.06));
     if (p.age >= 32) f.add(('تقدّم العمر يخفض سعره', 0.85));
     if (p.age <= 21 && p.potential >= 80) f.add(('موهبة شابة عليها طلب', 1.15));
+    if (p.overall >= 85) {
+      f.add(('نجم عالمي: علاوة النجومية', 1.2));
+    } else if (p.overall >= 80) {
+      f.add(('نجم كبير: علاوة النجومية', 1.1));
+    }
     if (p.injuredWeeks >= 6) f.add(('مصاب لفترة طويلة', 0.85));
     if (p.listed) f.add(('النادي يعرضه للبيع', 0.92));
     final owner = _ownerOf(p);
     if (owner != null) {
       final top = ([...owner.squad]..sort((a, b) => b.overall.compareTo(a.overall))).take(3).toList();
-      if (top.any((x) => x.id == p.id) && !p.listed) f.add(('أساسي لا غنى عنه في ناديه', 1.12));
+      if (notForSale(p)) f.add(('أساسي لا غنى عنه ولن يبيعه إلا بمبلغ استثنائي', 1.28));
+      final same = owner.squad.where((x) => x.pos == p.pos && x.id != p.id && !x.filler).length;
+      if (same <= (p.pos == Pos.gk ? 1 : 2) && !p.listed) f.add(('عمق مركزه ضعيف في ناديه', 1.15));
+      if ((owner.strength - user.strength).abs() <= 3 && !p.listed) f.add(('نادٍ منافس لا يبيع لك بسهولة', 1.08));
       if (owner.budget < 4) f.add(('النادي في ضائقة مالية', 0.92));
     }
     return f;
   }
 
-  double _priceFactor(Player p) => priceFactors(p).fold(1.0, (a, e) => a * e.$2).clamp(0.65, 1.35).toDouble();
+  double _priceFactor(Player p) => priceFactors(p).fold(1.0, (a, e) => a * e.$2).clamp(0.65, 1.7).toDouble();
 
   double buyPrice(Player p) => p.free ? signingBonus(p) : (p.value * 1.15 * _priceFactor(p) * (1 - 0.025 * user.perk('negot')) * 10).round() / 10;
   double sellPrice(Player p) => (p.value * 0.85 * 10).round() / 10;
@@ -1851,7 +1871,14 @@ class GameState extends ChangeNotifier {
   /// جولة تفاوض: يقبل البائع إذا بلغ عرضك حدّه الخفي، وإلا يعرض سعراً مضاداً (3 جولات)
   NegoResult evaluateOffer(Player p, double offer, int round) {
     final ask = buyPrice(p);
-    final reserve = _reserve.putIfAbsent(p.id, () => ask * (0.84 + rng.nextDouble() * 0.12) * (1 - 0.02 * (staff['director'] ?? 0)));
+    final reserve = _reserve.putIfAbsent(p.id, () => ask * (notForSale(p) ? 0.99 : 0.92 + rng.nextDouble() * 0.08) * (1 - 0.02 * (staff['director'] ?? 0)));
+    if (!p.free && offer < ask * 0.72 && offer < reserve) {
+      // عرض مهين: يغضب النادي ولا يعود للتفاوض فترة
+      if (p.club != null) clubAngerMap[p.club!] = _absWeek + 3;
+      negoLockMap[p.id] = _absWeek + 4;
+      _reserve.remove(p.id);
+      return NegoResult('reject', null, 'اعتبر ${p.club ?? 'النادي'} عرضك مهيناً (أقل من 72% من السعر) وقطع المفاوضات. سيغضب منك ثلاثة أسابيع.');
+    }
     if (offer >= ask - 0.0001) return const NegoResult('accept', null, 'وافق النادي البائع.');
     if (offer >= reserve) return const NegoResult('accept', null, 'وافق النادي على عرضك.');
     final rivals = p.free ? <Team>[] : (teams.where((t) => t != user && t.name != p.club && t.budget >= ask && t.squad.length < 30).toList()..sort((a, b) => b.budget.compareTo(a.budget)));
@@ -1878,8 +1905,11 @@ class GameState extends ChangeNotifier {
       _reserve[p.id] = reserve * 1.1;
       return NegoResult('counter', min(ask, ((max(reserve * 1.1, offer + (ask - offer) * 0.5)) * 10).round() / 10), 'تلقّى النادي البائع اهتماماً من ${rival.name} باللاعب فرفع سعره');
     }
-    if (round >= 3) return const NegoResult('reject', null, 'انسحب البائع من المفاوضات. جرّب لاحقاً.');
-    final c = max(reserve, offer + (ask - offer) * 0.5);
+    if (round >= 3) {
+      negoLockMap[p.id] = _absWeek + 5;
+      return const NegoResult('reject', null, 'انسحب البائع من المفاوضات. لن يعود للتفاوض قبل خمسة أسابيع.');
+    }
+    final c = max(reserve, ask - (ask - offer) * (round == 1 ? 0.35 : 0.5));
     final counter = min(ask, (c * 10).round() / 10);
     return NegoResult('counter', counter, 'عرض مضاد من البائع: ${money1(counter)}');
   }
@@ -1900,12 +1930,12 @@ class GameState extends ChangeNotifier {
   }
 
   String? _refusal(Player p) {
-    final o = joinOutlook(p);
+    final o = interestLevel(p).$1 >= 3 ? 2 : 0;
     if (p.trait == 'طموح' && p.overall >= 70 && user.reputation < 3 && !p.free) {
       news.insert(0, '🙅 رفض ${p.name} الانضمام إلى ${user.name}');
       return 'رفض ${p.name} الانتقال: لاعب طموح لا يرى مشروعك كبيراً بما يكفي';
     }
-    if (o == 2 || (o == 1 && (p.id + week) % 2 == 0)) {
+    if (o == 2) {
       news.insert(0, '🙅 رفض ${p.name} الانضمام إلى ${user.name}');
       return 'رفض ${p.name} الانتقال: يرى ناديك أقل من طموحه الآن';
     }
@@ -4359,6 +4389,7 @@ class GameState extends ChangeNotifier {
     if (p.overall >= 78) m += 0.15;
     final avg = user.squad.isEmpty ? 60.0 : user.squad.fold<double>(0, (a, x) => a + x.overall) / user.squad.length;
     if (p.overall < avg - 4) m -= 0.1; // يرضى بأقل لأنه سيحصل على دقائق لعب أقل
+    m *= const [0.95, 1.0, 1.25, 1.6][interestLevel(p).$1];
     return max(p.wage, p.baseWage) * m;
   }
 

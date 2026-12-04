@@ -33,23 +33,17 @@ Widget _sq(IconData i, VoidCallback? on, bool primary) => GestureDetector(
       ),
     );
 
-Widget _prob(String label, double v) {
-  final c = v >= 0.7 ? const Color(0xFF1FA58A) : (v >= 0.4 ? const Color(0xFFF5A524) : const Color(0xFFE5533D));
-  return Container(
-    margin: const EdgeInsets.only(bottom: 8),
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(14), border: Border.all(color: kLine)),
-    child: Column(children: [
-      Row(children: [
-        Text('${(v * 100).round()}%', style: TextStyle(color: c, fontWeight: FontWeight.w900)),
-        const Spacer(),
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+Widget _hint(String label, String text, Color c) => Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(14), border: Border.all(color: kLine)),
+      child: Row(children: [
+        Icon(Icons.insights_rounded, color: c, size: 20),
+        const SizedBox(width: 10),
+        Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
+        Text(text, style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: 13)),
       ]),
-      const SizedBox(height: 6),
-      ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: v.clamp(0, 1).toDouble(), minHeight: 8, color: c, backgroundColor: kCard2)),
-    ]),
-  );
-}
+    );
 
 Widget _negoHead(Player p, List<(String, String)> tiles) => Column(children: [
       Row(children: [
@@ -105,6 +99,12 @@ Widget _negoButtons(BuildContext ctx, String primaryLabel, VoidCallback? on, {St
 
 /// تفاوض بمرحلتين: (1) اتفاق السعر مع النادي (3 جولات) ثم (2) الشروط الشخصية للاعب (راتب ومدة)
 void showNegotiation(BuildContext context, GameState gs, Player p) {
+  final blocked = gs.negoBlock(p);
+  if (blocked != null && !p.free) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(blocked)));
+    return;
+  }
+  final intr = gs.interestLevel(p);
   final ask = gs.buyPrice(p);
   final lo = max(0.1, ask * 0.5);
   final hi = ask * 1.2;
@@ -119,7 +119,7 @@ void showNegotiation(BuildContext context, GameState gs, Player p) {
   var years = 4;
   var tries = 0;
   final why = gs.priceFactors(p);
-  var msg = 'السعر المطلوب ${money(ask)}${p.club != null ? ' من ${p.club}' : ''}. قدّم عرضك؛ البائع قد يقبل أو يطلب أكثر.${why.isEmpty ? '' : '\nعوامل السعر: ${why.map((e) => '${e.$1} (${e.$2 > 1 ? '↑' : '↓'})').join(' • ')}'}';
+  var msg = 'السعر المطلوب ${money(ask)}${p.club != null ? ' من ${p.club}' : ''}. قدّم عرضك؛ البائع قد يقبل أو يطلب أكثر. أي عرض أقل من 72% من السعر يُعد مهيناً ويقطع المفاوضات.${why.isEmpty ? '' : '\nعوامل السعر: ${why.map((e) => '${e.$1} (${e.$2 > 1 ? '↑' : '↓'})').join(' • ')}'}\nاللاعب: ${TransferRealism.interestNames[intr.$1]}${intr.$2.isEmpty ? '' : ' (${intr.$2.join('، ')})'}.';
 
   showModalBottomSheet<void>(
     context: context,
@@ -131,20 +131,21 @@ void showNegotiation(BuildContext context, GameState gs, Player p) {
       final bonus = stage == 2 ? gs.renewBonus(wage) : 0.0;
       Widget stageBody;
       if (stage == 1) {
-        final prob = ((offer / ask - 0.78) / 0.22).clamp(0.02, 1.0).toDouble();
+        final h = gs.sellerHint(p, offer);
         stageBody = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _stepper('عرضك للنادي', money(offer), 'طلب النادي ${money(ask)} • عمولة الوكيل ${money(fee)}', done || offer <= lo ? null : () => set(() => offer = max(lo, ((offer - 0.5) * 10).round() / 10)), done || offer >= hi ? null : () => set(() => offer = min(hi, ((offer + 0.5) * 10).round() / 10))),
-          _prob('احتمال قبول النادي', prob),
+          if (h == 0)
+            _hint('تقدير ردة فعل النادي', 'عيّن مديراً رياضياً لتقدير ردة فعله', kMuted)
+          else
+            _hint('تقدير المدير الرياضي', h == 1 ? 'قد يقبل' : (h == 2 ? 'سيفاوض' : 'قد يغضب'), h == 1 ? const Color(0xFF1FA58A) : (h == 2 ? const Color(0xFFF5A524) : const Color(0xFFE5533D))),
           Text('الإجمالي مع العمولة ${money(offer + fee)} • ميزانيتك ${money(gs.user.budget)}', style: const TextStyle(color: kMuted, fontSize: 12)),
         ]);
       } else {
         final dem = gs.signDemand(p);
-        final prob = ((wage / dem - 0.8) / 0.2).clamp(0.02, 1.0).toDouble();
         stageBody = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _stepper('الراتب الأسبوعي', wageK(wage), 'اللاعب يطلب ${wageK(dem)}', done || wage <= wLo ? null : () => set(() => wage = max(wLo, ((wage - 0.005) * 1000).round() / 1000)), done || wage >= wHi ? null : () => set(() => wage = min(wHi, ((wage + 0.005) * 1000).round() / 1000))),
           _stepper('مدة العقد', '$years ${years == 1 ? 'سنة' : 'سنوات'}', 'من 5 سنوات', done || years <= 1 ? null : () => set(() => years--), done || years >= 5 ? null : () => set(() => years++)),
           _stepper('مكافأة التوقيع', money2(bonus), 'عمولة الوكيل ${money2(gs.agentFee(bonus))}', null, null),
-          _prob('احتمال موافقة اللاعب', prob),
           Text('الصفقة ${money(agreed)} + عمولة ${money(fee)}', style: const TextStyle(color: kMuted, fontSize: 12)),
         ]);
       }
@@ -270,7 +271,6 @@ void showRenewal(BuildContext context, GameState gs, Player p) {
             _stepper('الراتب الأسبوعي', wageK(wage), 'الحالي ${wageK(cur)} • يطلب ${wageK(gs.renewDemand(p))}', done || wage <= lo ? null : () => set(() => wage = max(lo, ((wage - 0.005) * 1000).round() / 1000)), done || wage >= hi ? null : () => set(() => wage = min(hi, ((wage + 0.005) * 1000).round() / 1000))),
             _stepper('مدة العقد', '$years ${years == 1 ? 'سنة' : 'سنوات'}', 'من 5 سنوات', done || years <= 1 ? null : () => set(() => years--), done || years >= 5 ? null : () => set(() => years++)),
             _stepper('مكافأة التوقيع', money2(bonus), 'عمولة الوكيل ${money2(gs.agentFee(bonus))}', null, null),
-            _prob('احتمال موافقة اللاعب', ((wage / gs.renewDemand(p) - 0.8) / 0.2).clamp(0.02, 1.0).toDouble()),
             const SizedBox(height: 12),
             done ? _negoButtons(ctx, 'إغلاق', () => Navigator.pop(ctx), secondary: 'رجوع') : _negoButtons(ctx, 'تقديم العرض', () {
                         final r = gs.renewOffer(p, wage, years);

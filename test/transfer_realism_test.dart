@@ -1,0 +1,101 @@
+import 'dart:math';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:football_manager/data.dart';
+import 'package:football_manager/game_state.dart';
+import 'package:football_manager/models.dart';
+import 'package:football_manager/scout_report.dart';
+
+List<Team> _pool(Random r, int base, int n, String tag) => [for (var i = 0; i < n; i++) createTeam(r, base + i, '$tag ${i + 1}', 3 + i % 5)];
+
+GameState _newGame(int seed) {
+  final r = Random(seed);
+  final teams = [for (var i = 0; i < 20; i++) createTeam(r, i, 'نادي ${i + 1}', 3 + i % 4)];
+  final py = Pyramid(
+    world: _pool(r, 1000, 36, 'أوروبي'),
+    worldEl: _pool(r, 1100, 36, 'يوروبا'),
+    worldCo: _pool(r, 1200, 36, 'مؤتمر'),
+    userSlots: 4,
+    userSlotsEl: 1,
+    userSlotsCo: 1,
+    country: 'إسبانيا',
+    leagueId: 1,
+  );
+  return GameState.fromData(teams, 0, 'الدوري التجريبي', pyramid: py);
+}
+
+Player? _target(GameState gs) {
+  for (final t in gs.teams) {
+    if (t == gs.user) continue;
+    for (final p in t.squad) {
+      if (!p.filler && !p.free && p.club != null) return p;
+    }
+  }
+  return null;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
+
+  test('عرض مهين (<72%) يُرفض ويقفل التفاوض ويُغضب النادي', () {
+    final gs = _newGame(5);
+    final p = _target(gs)!;
+    final ask = gs.buyPrice(p);
+    final r = gs.evaluateOffer(p, ask * 0.6, 1);
+    expect(r.status, 'reject');
+    expect(gs.negoBlock(p), isNotNull);
+    gs.endNegotiation(p);
+  });
+
+  test('عرض 74% من السعر لا يُقبل أبداً في الجولة الأولى', () {
+    for (var s = 0; s < 25; s++) {
+      final gs = _newGame(100 + s);
+      final p = _target(gs)!;
+      final r = gs.evaluateOffer(p, gs.buyPrice(p) * 0.74, 1);
+      expect(r.status == 'accept', isFalse, reason: 'seed $s');
+    }
+  });
+
+  test('دفع السعر المطلوب كاملاً يُقبل', () {
+    final gs = _newGame(8);
+    final p = _target(gs)!;
+    expect(gs.evaluateOffer(p, gs.buyPrice(p), 1).status, 'accept');
+  });
+
+  test('رغبة اللاعب ضمن النطاق وتقدير المدير يتطلب مديراً', () {
+    final gs = _newGame(9);
+    final p = _target(gs)!;
+    final i = gs.interestLevel(p);
+    expect(i.$1, inInclusiveRange(0, 3));
+    gs.staff['director'] = 0;
+    expect(gs.sellerHint(p, gs.buyPrice(p)), 0);
+    gs.staff['director'] = 3;
+    expect(gs.sellerHint(p, gs.buyPrice(p) * 1.0), 1);
+    expect(gs.sellerHint(p, gs.buyPrice(p) * 0.5), 3);
+  });
+
+  test('احتمالات التقرير تجمع 100% وتزيد مع القوة والأرض', () {
+    final a = ScoutReport.outcomeProbs(70, 70, true);
+    expect(a.$1 + a.$2 + a.$3, closeTo(1, 1e-9));
+    final b = ScoutReport.outcomeProbs(70, 70, false);
+    expect(a.$1, greaterThan(b.$1));
+    final c = ScoutReport.outcomeProbs(80, 70, true);
+    expect(c.$1, greaterThan(a.$1));
+  });
+
+  test('تقرير الخصم: تشكيلة متوقعة وتوصيات وسجل لا ينهار', () {
+    final gs = _newGame(12);
+    final f = gs.userFixture!;
+    final opp = gs.team(f.home == gs.user.id ? f.away : f.home);
+    final rp = ScoutReport(gs, opp, f);
+    final xi = rp.predictedXI();
+    expect(xi.length, inInclusiveRange(9, 11));
+    expect(xi.toSet().length, xi.length);
+    expect(rp.tips(xi, rp.results()).length, lessThanOrEqualTo(6));
+    for (var l = 0; l <= 5; l++) {
+      gs.staff['analyst'] = l;
+      expect(ScoutReport(gs, opp, f).fuzz(70, 1), isNotEmpty);
+    }
+  });
+}
