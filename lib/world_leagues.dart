@@ -37,6 +37,8 @@ class WorldLeague {
   final List<List<int>> st; // لكل فريق: [لعب، فاز، تعادل، خسر، له، عليه، نقاط]
   int round = 0;
   bool done = false;
+  /// هدافو الموسم (محفوظة مع اللعبة): 'الاسم|النادي' ← [الاسم، النادي، أهداف، صناعة]
+  final Map<String, List<dynamic>> sc = {};
 
   WorldLeague(this.id, this.name, this.country, this.tier, this.names, this.str, [List<List<int>>? st])
       : st = st ?? [for (final _ in names) List<int>.filled(7, 0)];
@@ -76,7 +78,7 @@ class WorldLeague {
     return o;
   }
 
-  Map<String, dynamic> toJson() => {'i': id, 'n': name, 'c': country, 't': tier, 'nm': names, 's': str, 'st': st, 'r': round, 'd': done};
+  Map<String, dynamic> toJson() => {'i': id, 'n': name, 'c': country, 't': tier, 'nm': names, 's': str, 'st': st, 'r': round, 'd': done, 'sc': sc};
 
   factory WorldLeague.fromJson(Map<String, dynamic> j) => WorldLeague(
         j['i'] as int,
@@ -88,7 +90,8 @@ class WorldLeague {
         [for (final r in j['st'] as List) (r as List).cast<int>()],
       )
         ..round = j['r'] as int
-        ..done = (j['d'] as bool?) ?? false;
+        ..done = (j['d'] as bool?) ?? false
+        ..sc.addAll({for (final e in ((j['sc'] as Map?) ?? const {}).entries) e.key.toString(): List<dynamic>.from(e.value as List)});
 }
 
 const _kTopLeagueIds = {39, 140, 135, 78, 61};
@@ -229,9 +232,15 @@ extension WorldLeagues on GameState {
   }
 
   /// مباراة بالمحرك الكامل نفسه الذي تُلعب به مبارياتك: خطوط، لياقة، تكتيك، تبديلات، إصابات
-  (int, int) _engineScore(Team h, Team a) {
+  (int, int) _engineScore(Team h, Team a, {WorldLeague? league}) {
     try {
       final sim = MatchSim(h, a, random: rng);
+      if (league != null) {
+        sim.onGoal = (sh, asst, tm) {
+          league.sc.putIfAbsent('${sh.name}|${tm.name}', () => [sh.name, tm.name, 0, 0])[2]++;
+          if (asst != null) league.sc.putIfAbsent('${asst.name}|${tm.name}', () => [asst.name, tm.name, 0, 0])[3]++;
+        };
+      }
       sim.simulateAll();
       return (sim.home.goals, sim.away.goals);
     } catch (_) {
@@ -272,7 +281,7 @@ extension WorldLeagues on GameState {
     for (final (a, b) in l.pairs(l.round)) {
       var (gh, ga) = (-1, -1);
       final th = ts?[l.names[a]], ta = ts?[l.names[b]];
-      if (th != null && ta != null) (gh, ga) = _engineScore(th, ta);
+      if (th != null && ta != null) (gh, ga) = _engineScore(th, ta, league: l);
       if (gh < 0) (gh, ga) = _fastScore(l.str[a], l.str[b], l.id);
       void put(int t, int f, int ag) {
         final s = l.st[t];
@@ -484,6 +493,7 @@ extension WorldLeagues on GameState {
     for (final l in wLeagues) {
       // تصفير الجدول وانجراف بسيط في القوة نحو المتوسط
       l.round = 0;
+      l.sc.clear();
       for (var i = 0; i < l.n; i++) {
         l.st[i] = List<int>.filled(7, 0);
         l.str[i] = (l.str[i] + (rng.nextDouble() - 0.5) * 3 + 0.06 * (68 - l.str[i])).clamp(45, 90).toDouble();

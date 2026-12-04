@@ -122,25 +122,30 @@ List<Widget> worldLeagueBody(BuildContext context, GameState gs, WorldLeague l) 
   ]..sort((a, b) => int.parse(b.key.split('|')[1]).compareTo(int.parse(a.key.split('|')[1])));
   final teams = gs.wTeams[l.id];
   final cupRun = gs.wCups[l.id];
-  final scorers = <(Player, String)>[
-    if (teams != null)
-      for (final e in teams.entries)
-        for (final p in e.value.squad)
-          if (p.goals > 0) (p, e.key)
-  ]..sort((a, b) => b.$1.goals != a.$1.goals ? b.$1.goals.compareTo(a.$1.goals) : b.$1.assists.compareTo(a.$1.assists));
-
-  final assisters = <(Player, String)>[
-    if (teams != null)
-      for (final e in teams.entries)
-        for (final p in e.value.squad)
-          if (p.assists > 0) (p, e.key)
-  ]..sort((a, b) => b.$1.assists != a.$1.assists ? b.$1.assists.compareTo(a.$1.assists) : b.$1.goals.compareTo(a.$1.goals));
+  // الهدافون وصنّاع الأهداف من سجل الدوري المحفوظ (يبقى بعد إغلاق اللعبة وإعادة فتحها)
+  Player? faceOf(String name, String club) => teams?[club]?.squad.where((p) => p.name == name).firstOrNull;
+  final scRows = [for (final v in l.sc.values) (v[0] as String, v[1] as String, v[2] as int, v[3] as int)];
+  final scorers = [for (final r in scRows) if (r.$3 > 0) r]..sort((a, b) => b.$3 != a.$3 ? b.$3.compareTo(a.$3) : b.$4.compareTo(a.$4));
+  final assisters = [for (final r in scRows) if (r.$4 > 0) r]..sort((a, b) => b.$4 != a.$4 ? b.$4.compareTo(a.$4) : b.$3.compareTo(a.$3));
   final rated = <(Player, String)>[
     if (teams != null)
       for (final e in teams.entries)
         for (final p in e.value.squad)
           if (p.rated >= 5) (p, e.key)
   ]..sort((a, b) => b.$1.avgRating.compareTo(a.$1.avgRating));
+
+  Widget scRow((String, String, int, int) e, String main, String sub) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          if (faceOf(e.$1, e.$2) != null) ...[playerFace(faceOf(e.$1, e.$2)!, 34), const SizedBox(width: 8)],
+          teamBadge(gs.clubNamed(e.$2), size: 20),
+          const SizedBox(width: 8),
+          Expanded(child: Text('${e.$1} • ${e.$2}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
+          Text(main, style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(width: 10),
+          Text(sub, style: const TextStyle(color: kMuted)),
+        ]),
+      );
 
   Widget statRows(List<(Player, String)> src, String Function(Player) val) => Column(children: [
         for (final e in src.take(8))
@@ -260,20 +265,7 @@ List<Widget> worldLeagueBody(BuildContext context, GameState gs, WorldLeague l) 
       child: scorers.isEmpty
           ? const Text('لا أهداف مسجّلة بعد', style: TextStyle(color: kMuted))
           : Column(children: [
-              for (final e in scorers.take(8))
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(children: [
-                    playerFace(e.$1, 34),
-                    const SizedBox(width: 8),
-                    teamBadge(gs.clubNamed(e.$2), size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text('${e.$1.name} • ${e.$2}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
-                    Text('⚽ ${e.$1.goals}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(width: 10),
-                    Text('🎯 ${e.$1.assists}', style: const TextStyle(color: kMuted)),
-                  ]),
-                ),
+              for (final e in scorers.take(8)) scRow(e, '⚽ ${e.$3}', '🎯 ${e.$4}'),
             ]),
     ),
     // الكأس المحلية: نتائج الأدوار الملعوبة والبطل
@@ -309,7 +301,7 @@ List<Widget> worldLeagueBody(BuildContext context, GameState gs, WorldLeague l) 
     ],
     if (assisters.isNotEmpty) ...[
       sectionTitle('الأكثر صناعة للأهداف'),
-      Panel(child: statRows(assisters, (p) => '🎯 ${p.assists}')),
+      Panel(child: Column(children: [for (final e in assisters.take(8)) scRow(e, '🎯 ${e.$4}', '⚽ ${e.$3}')])),
     ],
     if (rated.isNotEmpty) ...[
       sectionTitle('الأعلى تقييماً'),
