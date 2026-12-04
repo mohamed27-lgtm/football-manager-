@@ -207,11 +207,13 @@ extension CoinPerks on GameState {
     if (c != null) return c;
     Wallet.i.spend(costUndo);
     final price = (d['price'] as num).toDouble();
+    final paid = (d['paid'] as num?)?.toDouble() ?? price;
     final fee = (d['fee'] as num).toDouble();
     final extra = (d['extra'] as num).toDouble();
     user.squad.remove(p);
-    user.budget += price + fee + extra;
-    fin.season['purchases'] = (fin.season['purchases'] ?? 0) - price;
+    user.budget += paid + fee + extra;
+    instalments.removeWhere((i) => i['n'] == p.name);
+    fin.season['purchases'] = (fin.season['purchases'] ?? 0) - paid;
     fin.season['agents'] = (fin.season['agents'] ?? 0) - fee;
     final from = d['from'] as String?;
     final owner = from == null ? null : _clubNamed(from);
@@ -226,7 +228,7 @@ extension CoinPerks on GameState {
     }
     user.repairLineup();
     lastDeal = null;
-    news.insert(0, '↩️ تراجعت عن صفقة ${p.name} واستُردّت ${money1(price + fee + extra)}');
+    news.insert(0, '↩️ تراجعت عن صفقة ${p.name} واستُردّت ${money1(paid + fee + extra)}');
     unawaited(save());
     notifyListeners();
     return null;

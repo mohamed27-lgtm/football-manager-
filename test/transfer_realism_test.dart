@@ -143,4 +143,22 @@ void main() {
     }
     expect(ok, isTrue);
   });
+
+  test('الصفقة الكبيرة بالدفعات: 40% فوراً والباقي على 4 أسابيع، وعمولة النجم أعلى', () {
+    var ok = false;
+    for (var s = 0; s < 40 && !ok; s++) {
+      final g = _newGame(700 + s);
+      final p = _target(g)!;
+      g.user.budget = 20;
+      if (!g.installmentDeal(12)) continue;
+      expect(g.agentRate(p), inInclusiveRange(0.04, 0.09));
+      final before = g.user.budget;
+      if (g.completeSigning(p, 12, wage: 0.1, years: 3) != null) continue;
+      ok = true;
+      expect(g.instalments.length, 1);
+      expect(before - g.user.budget, lessThan(12));
+      expect(g.instalments.first['w'], 4);
+    }
+    expect(ok, isTrue);
+  });
 }

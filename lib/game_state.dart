@@ -508,6 +508,7 @@ class GameState extends ChangeNotifier {
   /// قفل التفاوض بعد انسحاب البائع/اللاعب (معرّف اللاعب ← زمن مطلق season*100+week) وغضب النادي من عرض مهين
   final Map<int, int> negoLockMap = {};
   final Map<String, int> clubAngerMap = {};
+  final List<Map<String, dynamic>> instalments = []; // دفعات صفقات مؤجلة: {n اللاعب، a قيمة الدفعة، w أسابيع متبقية}
   Cup? domestic, continental, europa, conference, superCup, cwc, ic, euroSuper;
   int userSlotsEl = 0, userSlotsCo = 0;
   List<Cup> get allCups => [for (final c in [domestic, continental, europa, conference, superCup, euroSuper, ic, cwc]) if (c != null) c];
@@ -760,6 +761,9 @@ class GameState extends ChangeNotifier {
     for (final e in ((j['nlk'] as Map?) ?? const {}).entries) {
       negoLockMap[int.parse(e.key.toString())] = (e.value as num).toInt();
     }
+    instalments
+      ..clear()
+      ..addAll(((j['ins'] as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)));
     for (final e in ((j['cng'] as Map?) ?? const {}).entries) {
       clubAngerMap[e.key.toString()] = (e.value as num).toInt();
     }
@@ -1080,6 +1084,7 @@ class GameState extends ChangeNotifier {
         'pru': priorityUntil,
         'nlk': {for (final e in negoLockMap.entries) '${e.key}': e.value},
         'cng': clubAngerMap,
+        'ins': instalments,
         'prs': prioritySeason,
         'hls': healSeason,
         'lgs': legendSeason,
@@ -1654,6 +1659,7 @@ class GameState extends ChangeNotifier {
     fin.add('maintenance', maintenance);
     fin.add('interest', interest);
     user.budget += gate + broadcast + sponsorX - weeklyWages - staffWages - maintenance - interest - ops;
+    _payInstalments();
     fin.record(user.budget);
     aiEconomy();
 
@@ -1865,6 +1871,28 @@ class GameState extends ChangeNotifier {
   double renewCost(Player p) => max(0.1, (p.value * 0.08 * 10).round() / 10);
   double agentFee(double price) =>
       price <= 0 ? 0 : max(0.1, (price * 0.05 * (1 - 0.1 * (staff['director'] ?? 0)) * 10).round() / 10);
+
+  /// عمولة الوكيل تتأثر بنجومية اللاعب: وكلاء النجوم أغلى (حتى 9%) ووكلاء الناشئين أرخص
+  double agentRate(Player p) => p.overall >= 80 ? 0.09 : (p.overall >= 72 ? 0.07 : (p.overall < 62 ? 0.04 : 0.05));
+  double agentFeeFor(Player p, double price) =>
+      price <= 0 ? 0 : max(0.1, (price * agentRate(p) * (1 - 0.1 * (staff['director'] ?? 0)) * 10).round() / 10);
+
+  /// نظام الدفعات: الصفقة الكبيرة (≥ نصف ميزانيتك و5M فأكثر) تُسدَّد 40% فوراً والباقي على 4 أسابيع
+  bool installmentDeal(double price) => price >= 5 && price >= user.budget * 0.5;
+
+  void _payInstalments() {
+    for (final i in [...instalments]) {
+      final a = (i['a'] as num).toDouble();
+      user.budget -= a;
+      fin.add('purchases', a, note: 'دفعة صفقة ${i['n']}');
+      i['w'] = (i['w'] as int) - 1;
+      if ((i['w'] as int) <= 0) {
+        instalments.remove(i);
+        news.insert(0, '🧾 سدّدت آخر دفعة من صفقة ${i['n']}');
+      }
+    }
+  }
+
   double loanFee(Player p) => max(0.1, (p.value * 0.12 * 10).round() / 10);
   double loanOutFee(Player p) => max(0.1, (p.value * 0.1 * 10).round() / 10);
 
@@ -1951,10 +1979,12 @@ class GameState extends ChangeNotifier {
     if (user.squad.length >= 30) return 'التشكيلة ممتلئة (30 لاعباً كحد أقصى)';
     final refused = _refusal(p);
     if (refused != null) return refused;
-    final fee = agentFee(price);
+    final fee = agentFeeFor(p, price);
     final extra = bonus + agentFee(bonus);
-    if (price + fee + extra > user.budget) {
-      return 'الميزانية غير كافية (السعر + العمولات ${money1(price + fee + extra)})';
+    final inst = !p.free && installmentDeal(price);
+    final upfront = inst ? price * 0.4 : price;
+    if (upfront + fee + extra > user.budget) {
+      return 'الميزانية غير كافية (السعر + العمولات ${money1(upfront + fee + extra)})';
     }
     // قاعدة تكلفة التشكيلة: لا تتجاوز الرواتب مجمل الإيرادات المتوقعة (حد اللعب المالي النظيف)
     if (week >= 6 && ffpRevenue > 0) {
@@ -1985,9 +2015,14 @@ class GameState extends ChangeNotifier {
       owner.budget += price;
       owner.repairLineup();
     }
-    user.budget -= price + fee + extra;
+    user.budget -= upfront + fee + extra;
+    if (inst) {
+      final each = (price - upfront) / 4;
+      instalments.add({'n': p.name, 'a': each, 'w': 4});
+      news.insert(0, '🧾 صفقة ${p.name} بالدفعات: ${money1(upfront)} الآن و4 دفعات أسبوعية بقيمة ${money1(each)}');
+    }
     if (bonus > 0) fin.add('renewals', bonus, note: 'مكافأة توقيع ${p.name}');
-    fin.add('purchases', price, note: 'شراء ${p.name}${p.club != null ? ' من ${p.club}' : ''}');
+    fin.add('purchases', upfront, note: 'شراء ${p.name}${p.club != null ? ' من ${p.club}' : ''}');
     fin.add('agents', fee, note: 'عمولة وكيل ${p.name}');
     var note = '';
     if (rng.nextDouble() < 0.1) {
@@ -2019,7 +2054,7 @@ class GameState extends ChangeNotifier {
     _registerNew(p);
     market.remove(p);
     freeAgents.removeWhere((x) => x.id == p.id);
-    lastDeal = {'id': p.id, 'price': price, 'fee': fee, 'extra': extra, 'from': fromClub, 's': season, 'w': week};
+    lastDeal = {'id': p.id, 'price': price, 'paid': upfront, 'fee': fee, 'extra': extra, 'from': fromClub, 's': season, 'w': week};
     news.insert(0, '💼 تعاقدت مع ${p.name} مقابل ${money1(price)} + عمولة وكيل ${money1(fee)}$note');
     if (p.clause != null) news.insert(0, '📜 بند فسخ عقد ${p.name}: ${money1(p.clause!)} (أي نادٍ يدفعه يأخذه دون موافقتك)');
     logOp('تعاقد مع ${p.name} (-${money1(price + fee)})');

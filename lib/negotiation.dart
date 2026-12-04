@@ -127,7 +127,7 @@ void showNegotiation(BuildContext context, GameState gs, Player p) {
     isScrollControlled: true,
     showDragHandle: true,
     builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
-      final fee = gs.agentFee(stage == 1 ? offer : agreed);
+      final fee = gs.agentFeeFor(p, stage == 1 ? offer : agreed);
       final bonus = stage == 2 ? gs.renewBonus(wage) : 0.0;
       Widget stageBody;
       if (stage == 1) {

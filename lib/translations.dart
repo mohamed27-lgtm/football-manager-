@@ -1,5 +1,7 @@
 // ملف مُولَّد: ترجمات النصوص (العربية → English / Français / Español)
 const Map<String, List<String>> kTr = {
+  '🧾 صفقة {} بالدفعات: {} الآن و4 دفعات أسبوعية بقيمة {}': ['🧾 {} deal in instalments: {} now and 4 weekly payments of {}', '🧾 Transfert de {} en plusieurs versements : {} maintenant et 4 paiements hebdomadaires de {}', '🧾 Fichaje de {} a plazos: {} ahora y 4 pagos semanales de {}'],
+  '🧾 سدّدت آخر دفعة من صفقة {}': ['🧾 Paid the last instalment of the {} deal', '🧾 Dernier versement du transfert de {} réglé', '🧾 Pagaste el último plazo del fichaje de {}'],
   '📜 بند فسخ عقد {}: {} (أي نادٍ يدفعه يأخذه دون موافقتك)': ['📜 {}\'s release clause: {} (any club paying it takes him without your consent)', '📜 Clause libératoire de {} : {} (tout club qui la paie le prend sans votre accord)', '📜 Cláusula de rescisión de {}: {} (cualquier club que la pague se lo lleva sin tu consentimiento)'],
   '📜 بند فسخ عقد {} بعد التجديد: {}': ['📜 {}\'s release clause after renewal: {}', '📜 Clause libératoire de {} après prolongation : {}', '📜 Cláusula de rescisión de {} tras renovar: {}'],
   '📜 {} فعّل بند فسخ {} ودفع {} دون موافقتك': ['📜 {} triggered {}\'s release clause and paid {} without your consent', '📜 {} a activé la clause libératoire de {} et payé {} sans votre accord', '📜 {} activó la cláusula de {} y pagó {} sin tu consentimiento'],

@@ -1,5 +1,7 @@
 // ترجمات pt: المفتاح عربي كما في kTr
 const Map<String, String> kTrPt = {
+  '🧾 صفقة {} بالدفعات: {} الآن و4 دفعات أسبوعية بقيمة {}': '🧾 Contratação de {} em prestações: {} agora e 4 pagamentos semanais de {}',
+  '🧾 سدّدت آخر دفعة من صفقة {}': '🧾 Pagou a última prestação da contratação de {}',
   '📜 بند فسخ عقد {}: {} (أي نادٍ يدفعه يأخذه دون موافقتك)': '📜 Cláusula de rescisão de {}: {} (qualquer clube que a pague leva-o sem o seu consentimento)',
   '📜 بند فسخ عقد {} بعد التجديد: {}': '📜 Cláusula de rescisão de {} após renovação: {}',
   '📜 {} فعّل بند فسخ {} ودفع {} دون موافقتك': '📜 {} ativou a cláusula de {} e pagou {} sem o seu consentimento',
