@@ -1964,7 +1964,9 @@ class GameState extends ChangeNotifier {
         return 'اللعب المالي النظيف: الصفقة سترفع الرواتب إلى ${(proj * 100).round()}% من إيراداتك (الحد 100%)';
       }
     }
-    if (rng.nextDouble() < 0.06) {
+    // الفحص الطبي أصعب مع التقدم في العمر ومع إصابة قائمة
+    final medFail = 0.03 + max(0, p.age - 28) * 0.012 + (p.injuredWeeks > 0 ? 0.04 : 0);
+    if (rng.nextDouble() < medFail) {
       market.remove(p);
       news.insert(0, '🩺 فشل ${p.name} في الفحص الطبي وانسحبت الصفقة');
       unawaited(save());
@@ -2000,8 +2002,19 @@ class GameState extends ChangeNotifier {
     p.onLoan = false;
     p.morale = 75;
     p.salary = wage;
+    // هيكل الرواتب: نجم براتب يفوق كبار المتقاضين يثير غيرة زملائه
+    final oldTop = user.squad.where((x) => !x.filler).map((x) => x.wage).fold<double>(0, max);
+    final newWage = wage ?? p.wage;
+    final jealous = oldTop > 0 && newWage >= oldTop * 1.4;
     _startAdapt(p, user, notify: true);
     user.squad.add(p);
+    if (jealous) {
+      final top = ([...user.squad.where((x) => !x.filler && x.id != p.id)]..sort((a, b) => b.wage.compareTo(a.wage))).take(5);
+      for (final x in top) {
+        x.morale = max(0, x.morale - 6);
+      }
+      news.insert(0, '😒 راتب ${p.name} الضخم أثار غيرة كبار المتقاضين في غرفة الملابس');
+    }
     _registerNew(p);
     market.remove(p);
     freeAgents.removeWhere((x) => x.id == p.id);

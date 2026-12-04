@@ -98,4 +98,21 @@ void main() {
       expect(ScoutReport(gs, opp, f).fuzz(70, 1), isNotEmpty);
     }
   });
+
+  test('راتب يفوق كبار المتقاضين بـ40% يثير غيرة غرفة الملابس', () {
+    var seen = false;
+    for (var s = 0; s < 40 && !seen; s++) {
+      final gs = _newGame(300 + s);
+      final p = _target(gs)!;
+      gs.user.budget = 9999;
+      final top = gs.user.squad.map((x) => x.wage).reduce((a, b) => a > b ? a : b);
+      final before = gs.user.squad.fold<double>(0, (a, x) => a + x.morale);
+      final err = gs.completeSigning(p, 1.0, wage: top * 2, years: 3);
+      if (err != null) continue;
+      seen = true;
+      final after = gs.user.squad.where((x) => x.id != p.id).fold<double>(0, (a, x) => a + x.morale);
+      expect(after, lessThan(before));
+    }
+    expect(seen, isTrue);
+  });
 }

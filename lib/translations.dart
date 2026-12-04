@@ -1,5 +1,6 @@
 // ملف مُولَّد: ترجمات النصوص (العربية → English / Français / Español)
 const Map<String, List<String>> kTr = {
+  '😒 راتب {} الضخم أثار غيرة كبار المتقاضين في غرفة الملابس': ['😒 {}\'s huge wage stirred jealousy among the top earners in the dressing room', '😒 Le salaire énorme de {} a provoqué la jalousie des mieux payés du vestiaire', '😒 El enorme sueldo de {} despertó los celos de los mejor pagados del vestuario'],
   'نجم عالمي: علاوة النجومية': ['World star: star premium', 'Star mondiale : prime de notoriété', 'Estrella mundial: prima de estrellato'],
   'نجم كبير: علاوة النجومية': ['Big star: star premium', 'Grande star : prime de notoriété', 'Gran estrella: prima de estrellato'],
   'أساسي لا غنى عنه ولن يبيعه إلا بمبلغ استثنائي': ['Indispensable starter, sold only for an exceptional fee', 'Titulaire indispensable, ne partira que pour une somme exceptionnelle', 'Titular imprescindible, solo se vende por una cifra excepcional'],

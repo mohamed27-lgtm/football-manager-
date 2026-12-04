@@ -1,5 +1,6 @@
 // ترجمات pt: المفتاح عربي كما في kTr
 const Map<String, String> kTrPt = {
+  '😒 راتب {} الضخم أثار غيرة كبار المتقاضين في غرفة الملابس': '😒 O salário enorme de {} gerou ciúmes entre os mais bem pagos do balneário',
   'نجم عالمي: علاوة النجومية': 'Estrela mundial: prêmio de estrelato',
   'نجم كبير: علاوة النجومية': 'Grande estrela: prêmio de estrelato',
   'أساسي لا غنى عنه ولن يبيعه إلا بمبلغ استثنائي': 'Titular indispensável, só sai por um valor excepcional',
