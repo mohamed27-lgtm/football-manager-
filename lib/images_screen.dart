@@ -8,6 +8,7 @@ import 'i18n.dart';
 import 'league_store.dart';
 import 'pack_service.dart';
 import 'logo_store.dart';
+import 'nat_crests.dart';
 import 'widgets.dart';
 
 /// صفحة تنزيل الصور (شعارات الأندية وصور اللاعبين) لكل دوري — على غرار متجر الإضافات
@@ -126,6 +127,70 @@ class _ImagesScreenState extends State<ImagesScreen> {
     }
   }
 
+  bool natBusy = false;
+  double natProgress = 0;
+
+  Future<void> _natCrests() async {
+    _set(() {
+      natBusy = true;
+      natProgress = 0;
+    });
+    final fail = await NatCrestStore.download((v) => _set(() => natProgress = v));
+    _set(() {
+      natBusy = false;
+      if (fail > 0) error = 'تعذّر تنزيل $fail شعاراً من المنتخبات — تأكد من الإنترنت وأعد المحاولة';
+    });
+  }
+
+  Future<void> _natCrestsRemove() async {
+    await NatCrestStore.remove();
+    _set(() {});
+  }
+
+  Widget _natCard() {
+    final n = NatCrestStore.count, t = NatCrestStore.total;
+    final full = NatCrestStore.full;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(18), border: Border.all(color: kLine)),
+      child: Column(children: [
+        Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: kPrimary.withOpacity(0.12), borderRadius: BorderRadius.circular(12)),
+            child: const Icon(Icons.flag_rounded, color: kPrimary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('شعارات المنتخبات', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+              Text(t == 0 ? 'ستتوفر قريباً (قيد الإعداد)' : (full ? 'محمّلة ($n شعاراً)' : 'شعارات اتحادات كرة القدم الحقيقية ($n من $t)'), style: const TextStyle(color: kMuted, fontSize: 12)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          if (natBusy)
+            Text('${(natProgress * 100).round()}%', style: const TextStyle(fontWeight: FontWeight.w900, color: kAccent))
+          else if (full) ...[
+            const Icon(Icons.check_circle, color: kAccent),
+            IconButton(onPressed: busy ? null : _natCrestsRemove, icon: const Icon(Icons.delete_outline, color: Color(0xFFFF8A65))),
+          ] else if (t > 0)
+            FilledButton.icon(
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+              onPressed: busy ? null : _natCrests,
+              icon: const Icon(Icons.download_rounded, size: 18),
+              label: Text(n == 0 ? 'تنزيل' : 'إكمال'),
+            ),
+        ]),
+        if (natBusy) ...[
+          const SizedBox(height: 10),
+          ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: natProgress, minHeight: 6)),
+        ],
+      ]),
+    );
+  }
+
   bool logoBusy = false;
   double logoProgress = 0;
 
@@ -232,6 +297,7 @@ class _ImagesScreenState extends State<ImagesScreen> {
               ),
               const SizedBox(height: 12),
               _logosCard(),
+              _natCard(),
               if (error != null)
                 Container(
                   margin: const EdgeInsets.only(bottom: 10),

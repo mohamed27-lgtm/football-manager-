@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 import 'i18n.dart';
 import 'flags.dart';
+import 'nat_crests.dart';
 import 'game_state.dart';
 import 'widgets.dart';
 import 'world.dart';
@@ -46,7 +47,7 @@ class _NatTourScreenState extends State<NatTourScreen> {
   }
 
   Widget _team(String n, {double size = 26, bool bold = false}) => Row(mainAxisSize: MainAxisSize.min, children: [
-        FlagBadge(n, size: size),
+        NatCrest(n, size: size),
         const SizedBox(width: 8),
         Flexible(child: Text(n, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: bold ? FontWeight.w900 : FontWeight.w700, fontSize: 13.5))),
       ]);
@@ -188,7 +189,7 @@ class _NatTourScreenState extends State<NatTourScreen> {
               if (f.length == 3) Text('${f[1]} • ${f[2]}', style: const TextStyle(color: kMuted, fontSize: 12)),
             ]),
           ),
-          if (f.length == 3) FlagBadge(f[1], size: 30),
+          if (f.length == 3) NatCrest(f[1], size: 30),
         ]),
       ));
     }
@@ -213,7 +214,7 @@ class _NatTourScreenState extends State<NatTourScreen> {
                 decoration: BoxDecoration(color: mine ? kPrimary.withOpacity(0.10) : null, border: i == 0 ? null : const Border(top: BorderSide(color: kLine))),
                 child: Row(children: [
                   SizedBox(width: 26, child: Text('${i + 1}', style: TextStyle(fontWeight: FontWeight.w900, color: i == 0 ? _gold : kMuted))),
-                  if (f.length == 3) FlagBadge(f[1], size: 26),
+                  if (f.length == 3) NatCrest(f[1], size: 26),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -388,7 +389,7 @@ class _NatQualScreenState extends State<NatQualScreen> {
             ),
             child: Row(children: [
               Expanded(child: Row(mainAxisSize: MainAxisSize.min, children: [
-                FlagBadge(order[i], size: 24),
+                NatCrest(order[i], size: 24),
                 const SizedBox(width: 8),
                 Flexible(child: Text(order[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: order[i] == my ? FontWeight.w900 : FontWeight.w700, fontSize: 13.5))),
               ])),

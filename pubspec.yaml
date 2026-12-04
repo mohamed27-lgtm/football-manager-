@@ -28,6 +28,7 @@ flutter:
     - assets/leagues/
     - assets/coaches.json
     - assets/coach_pool.json
+    - assets/nat_teams.json
     - assets/logos/
     - assets/competitions/
     - assets/trophies/

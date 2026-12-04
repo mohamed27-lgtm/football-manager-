@@ -4,6 +4,7 @@ import 'coaches.dart';
 import 'photo_index.dart';
 import 'bundled.dart';
 import 'logo_store.dart';
+import 'nat_crests.dart';
 import 'package:flutter/services.dart';
 import 'auth.dart';
 import 'auth_screen.dart';
@@ -21,6 +22,7 @@ Future<void> main() async {
   await Wallet.i.load();
   unawaited(Ads.init());
   await LogoStore.init();
+  await NatCrestStore.init();
   await loadCoaches();
   unawaited(Bundled.list());
   unawaited(PhotoIndex.build());

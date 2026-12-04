@@ -45,6 +45,7 @@ void main() {
   analysisTests();
   offerTests();
   qualTests();
+  natPickTests();
   ratingTests();
   awardTests();
 
@@ -786,5 +787,17 @@ void ratingTests() {
     expect(mean(all), inInclusiveRange(6.4, 7.0));
     expect(sd(all), inInclusiveRange(0.45, 0.9));
     expect(mean(gk), lessThan(mean(all) + 0.5));
+  });
+}
+
+void natPickTests() {
+  test('اختيار منتخب لتدريبه: يُقبل مرة واحدة ويترك النادي', () {
+    final gs = _newGame(41);
+    gs.ensureNat();
+    final nation = gs.nat.pubRanking.firstWhere((n) => gs.natPlayers(n).length >= 14);
+    expect(gs.chooseNatJob(nation), isNull);
+    expect(gs.natJob, nation);
+    expect(gs.natCall, isNotEmpty);
+    expect(gs.chooseNatJob(nation), isNotNull); // لا منتخبان معاً
   });
 }

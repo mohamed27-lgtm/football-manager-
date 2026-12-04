@@ -143,6 +143,16 @@ extension NationalLogic on GameState {
     return null;
   }
 
+  /// اختيار منتخب بنفسك لتدريبه (من قائمة كل المنتخبات): هدف الاتحاد يتناسب مع مرتبته
+  String? chooseNatJob(String nation) {
+    ensureNat();
+    if (natJob != null) return 'تدرّب منتخباً بالفعل';
+    if (natPlayers(nation).length < 14) return 'لا يملك منتخب $nation لاعبين كافيين في عالم اللعبة';
+    final pos = nat.pubRanking.indexOf(nation) + 1;
+    final obj = pos <= 8 ? max(1, pos) : max(1, pos - 6);
+    return acceptNatOffer(JobOffer(nation, 'اخترت تدريب هذا المنتخب بنفسك', 3, obj, 0, 0, 1));
+  }
+
   /// ترك المنتخب: تعود بلا نادٍ وتصلك عروض الأندية
   void leaveNatJob() {
     if (natJob == null) return;

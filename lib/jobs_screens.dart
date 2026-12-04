@@ -5,6 +5,8 @@ import 'game_state.dart';
 import 'match_pages.dart' show whiteBtn, gameBar;
 import 'widgets.dart';
 import 'flags.dart';
+import 'nat_crests.dart';
+import 'nat_pick_screen.dart';
 import 'club_ui.dart';
 import 'calendar.dart';
 
@@ -138,7 +140,7 @@ class _JobsScreenState extends State<JobsScreen> {
         decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(16), border: Border.all(color: kGold.withOpacity(0.7))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            FlagBadge(o.club, size: 44),
+            NatCrest(o.club, size: 44),
             const SizedBox(width: 10),
             Expanded(child: Text('منتخب ${o.club}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17))),
           ]),
@@ -242,6 +244,15 @@ class _JobsScreenState extends State<JobsScreen> {
           Text('عروض المنتخبات (${gs.natOffers.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
           const SizedBox(height: 8),
           for (final o in gs.natOffers) _natOffer(o),
+        ],
+        if (gs.natJob == null) ...[
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NatPickScreen(gs: gs))).then((_) => setState(() {})),
+            icon: const Icon(Icons.flag_rounded),
+            label: const Text('اختر منتخباً لتدريبه'),
+          ),
         ],
         if (under && !gs.resigned) ...[
           const SizedBox(height: 14),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 import 'i18n.dart';
 import 'flags.dart';
+import 'nat_crests.dart';
 import 'game_state.dart';
 import 'models.dart';
 import 'world.dart';
@@ -61,7 +62,7 @@ class NationScreen extends StatelessWidget {
             appBar: gameBar(context, gs, 'منتخب $nation'),
             body: ListView(padding: const EdgeInsets.all(14), children: [
               _box(Row(children: [
-                FlagBadge(nation, size: 60),
+                NatCrest(nation, size: 60),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -130,10 +131,25 @@ class NationScreen extends StatelessWidget {
                   ),
                 ]))
               else if (gs.natJob == null)
-                _box(Row(children: const [
-                  Icon(Icons.flag_rounded, color: kPrimary),
-                  SizedBox(width: 10),
-                  Expanded(child: Text('تصلك عروض المنتخبات حسب حاجتها ونتائجك، من «عقدي والعروض». ولا يمكن تدريب نادٍ ومنتخب معاً.', style: TextStyle(fontSize: 12.5, height: 1.4))),
+                _box(Row(children: [
+                  const Icon(Icons.flag_rounded, color: kPrimary),
+                  const SizedBox(width: 10),
+                  const Expanded(child: Text('يمكنك اختيار هذا المنتخب لتدريبه (يعني ترك ناديك)، أو انتظار عرض منه.', style: TextStyle(color: kMuted, fontSize: 12.5, height: 1.5))),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: () async {
+                      final ok = await confirmDialog(context,
+                          title: 'تدريب منتخب $nation',
+                          body: 'تدريب المنتخب يعني ترك ${gs.user.name}: لا يمكن تدريب نادٍ ومنتخب معاً. يواصل ناديك اللعب آلياً دون تدخلك.',
+                          confirm: 'تدريب المنتخب وترك النادي',
+                          danger: true);
+                      if (ok != true) return;
+                      final err = gs.chooseNatJob(nation);
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'أصبحت مدرباً لمنتخب $nation ✅')));
+                    },
+                    child: const Text('تدريب'),
+                  ),
                 ])),
               sectionTitle('أفضل تشكيلة (4-3-3) • متوسط ${avg.toStringAsFixed(1)}'),
               if (xi.isEmpty)

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 import 'flags.dart';
+import 'nat_crests.dart';
 import 'game_state.dart';
 import 'i18n.dart';
 import 'lineup_pages.dart';
@@ -33,7 +34,7 @@ class NationalDashboard extends StatelessWidget {
           gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF14543C), Color(0xFF0B2A20)]),
         ),
         child: Row(children: [
-          FlagBadge(n, size: 64),
+          NatCrest(n, size: 64),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -88,7 +89,7 @@ class NationalDashboard extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLine)),
             child: Row(children: [
-              FlagBadge('${l[1]}', size: 28),
+              NatCrest('${l[1]}', size: 28),
               const SizedBox(width: 10),
               Expanded(child: Text('${l[1]} • ${(l[4] as int) == 0 ? 'رسمية' : 'ودية'}', style: const TextStyle(fontWeight: FontWeight.w700))),
               Text('${l[2]}-${l[3]}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: (l[2] as int) > (l[3] as int) ? const Color(0xFF1FA58A) : ((l[2] as int) < (l[3] as int) ? const Color(0xFFE5533D) : kMuted))),

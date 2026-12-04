@@ -1,0 +1,41 @@
+name: Fetch national team crest ids (API-Football)
+
+# يجلب معرّفات شعارات المنتخبات تدريجياً (ميزانية صغيرة يومياً)؛ التطبيق ينزّل الصور نفسها لاحقاً بلا مفتاح
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '50 1 * * *'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: import-data
+  cancel-in-progress: false
+
+jobs:
+  crests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pycountry
+      - name: Fetch crest ids
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          NAT_BUDGET: '80'
+        run: python3 tools/fetch_nat_crests.py
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/nat_teams.json data/nat_teams_miss.json || true
+          if git diff --cached --quiet; then echo "no changes"; else
+            git commit -m "data: national crest ids $(date -u +%F)"
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
+            git push
+          fi

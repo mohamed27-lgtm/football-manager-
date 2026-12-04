@@ -1,5 +1,13 @@
 // ملف مُولَّد: ترجمات النصوص (العربية → English / Français / Español)
 const Map<String, List<String>> kTr = {
+  'اختر منتخباً لتدريبه': ['Pick a national team to coach', 'Choisir une sélection à entraîner', 'Elige una selección para dirigir'],
+  'ابحث عن منتخب…': ['Search a national team…', 'Rechercher une sélection…', 'Buscar selección…'],
+  'منتخبك': ['Your team', 'Votre sélection', 'Tu selección'],
+  'شعارات المنتخبات': ['National team crests', 'Écussons des sélections', 'Escudos de selecciones'],
+  'ستتوفر قريباً (قيد الإعداد)': ['Coming soon (in preparation)', 'Bientôt disponible', 'Próximamente'],
+  'تدريب المنتخب وترك النادي': ['Coach the national team and leave the club', 'Entraîner la sélection et quitter le club', 'Dirigir la selección y dejar el club'],
+  'يمكنك اختيار هذا المنتخب لتدريبه (يعني ترك ناديك)، أو انتظار عرض منه.': ['You can pick this national team to coach (it means leaving your club), or wait for an offer.', 'Vous pouvez choisir cette sélection (cela implique de quitter votre club) ou attendre une offre.', 'Puedes elegir esta selección (implica dejar tu club) o esperar una oferta.'],
+  'جرّب اسماً آخر أو اتحاداً مختلفاً': ['Try another name or confederation', 'Essayez un autre nom ou une autre confédération', 'Prueba otro nombre u otra confederación'],
   "اضغط على أي لاعب لعرض إحصاءاته • النجمة لأفضل لاعب": ["Tap any player for stats • star marks the best player", "Touchez un joueur pour ses stats • l'étoile marque le meilleur", "Toca un jugador para ver sus estadísticas • la estrella marca al mejor"],
   "الدقائق": ["Minutes", "Minutes", "Minutos"],
   "التمريرات الحاسمة": ["Assists", "Passes décisives", "Asistencias"],
