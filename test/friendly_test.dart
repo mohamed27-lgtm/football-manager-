@@ -47,6 +47,7 @@ void main() {
   qualTests();
   natPickTests();
   natLabelTests();
+  natFriendlyTests();
   ratingTests();
   awardTests();
 
@@ -813,5 +814,24 @@ void natLabelTests() {
     expect(a.startsWith('تصفيات '), isTrue);
     expect(a == 'تصفيات كأس العالم' || a == 'تصفيات أمم أوروبا (اليورو)', isTrue);
     expect(b == 'تصفيات كأس العالم' || b == 'تصفيات كأس أمم أفريقيا', isTrue);
+  });
+}
+
+void natFriendlyTests() {
+  test('الودية لا تُلعب إلا في نوافذ الفيفا', () {
+    final gs = _newGame(43);
+    gs.ensureNat();
+    final nation = gs.nat.pubRanking.firstWhere((n) => gs.natPlayers(n).length >= 14);
+    expect(gs.chooseNatJob(nation), isNull);
+    final opp = gs.nat.pubRanking.firstWhere((n) => n != nation && gs.natPlayers(n).length >= 11);
+    final inWindow = gs.natFriendlyWindow != null;
+    final err = gs.natFriendly(opp);
+    if (inWindow) {
+      expect(err, isNull);
+      expect(gs.natFriendly(opp), isNotNull); // مرة واحدة في النافذة
+    } else {
+      expect(err, isNotNull);
+      expect(err!.contains('نوافذ'), isTrue);
+    }
   });
 }

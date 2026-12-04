@@ -187,8 +187,12 @@ extension NationalLogic on GameState {
     final job = natJob;
     if (job == null) return 'لا تدرّب منتخباً';
     if (opp == job) return 'اختر منتخباً آخر';
-    if (natFriendlyDone) return 'لُعبت مباراة ودية هذا الأسبوع — انتظر الأسبوع القادم';
     ensureNat();
+    if (natFriendlyWindow == null) {
+      final w = natNextFriendlyWindow;
+      return 'المباريات الودية تُلعب في نوافذ الفيفا فقط${w == null ? '' : ' — القادمة: ${GameCalendar.fmtShort(windowDate(w))} (${NatState.winNames[w]})'}';
+    }
+    if (natFriendlyDone) return 'لُعبت مباراة ودية في هذه النافذة — انتظر النافذة القادمة';
     final r = _natJobMatch(job, opp, false);
     if (r == null) return 'تعذّر إجراء المباراة';
     nat.apply(job, opp, r.$1, r.$2, 10, fifa: 1.0);
@@ -200,6 +204,26 @@ extension NationalLogic on GameState {
   }
 
   bool get natFriendlyDone => natFriendlyWeek == week;
+
+  /// نافذة ودية (سبتمبر ونوفمبر ومارس ويونيو؛ أكتوبر للتصفيات فقط) حلّ موعدها هذا الأسبوع ولم تُلعب بعد
+  int? get natFriendlyWindow {
+    ensureNat();
+    if (rounds.isEmpty) return null;
+    final end = GameCalendar.weekStart(season, week.clamp(0, 60).toInt()).add(const Duration(days: 7));
+    for (final w in const [0, 2, 3, 4]) {
+      if (!nat.winDone.contains(w) && windowDate(w).isBefore(end)) return w;
+    }
+    return null;
+  }
+
+  /// أقرب نافذة ودية قادمة
+  int? get natNextFriendlyWindow {
+    ensureNat();
+    for (final w in const [0, 2, 3, 4]) {
+      if (!nat.winDone.contains(w)) return w;
+    }
+    return null;
+  }
 
   /// اسم التظاهرة التي تؤهل إليها التصفيات: أقرب نسخة قادمة لبطولة اتحاد المنتخب أو لكأس العالم
   String natQualLabel(String nation) {

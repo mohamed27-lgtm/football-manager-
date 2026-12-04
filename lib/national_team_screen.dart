@@ -9,6 +9,7 @@ import 'lineup_pages.dart';
 import 'dual_screen.dart';
 import 'match_pages.dart' show whiteBtn, gameBar;
 import 'widgets.dart';
+import 'calendar.dart';
 
 /// صفحة منتخب: ترتيب فيفا، سجل حقيقي من المباريات والبطولات، أفضل تشكيلة، الهدّافون، وتدريب المنتخب
 class NationScreen extends StatelessWidget {
@@ -119,15 +120,23 @@ class NationScreen extends StatelessWidget {
                 _box(Row(children: [
                   const Icon(Icons.sports_soccer_rounded, color: kPrimary),
                   const SizedBox(width: 10),
-                  Expanded(child: Text('مباراة ودية بمنتخب ${gs.natJob} أمام $nation (مرة كل أسبوع)', style: const TextStyle(fontSize: 12.5, height: 1.4))),
+                  Expanded(
+                    child: Text(
+                        gs.natFriendlyWindow != null
+                            ? (gs.natFriendlyDone ? 'لعبت ودية في هذه النافذة — الوديات الأخرى في النوافذ القادمة' : 'نافذة الفيفا الآن: مباراة ودية بمنتخب ${gs.natJob} أمام $nation')
+                            : 'الودية تُلعب في نوافذ الفيفا فقط${gs.natNextFriendlyWindow == null ? '' : ' — القادمة: ${GameCalendar.fmtShort(gs.windowDate(gs.natNextFriendlyWindow!))}'}',
+                        style: const TextStyle(fontSize: 12.5, height: 1.4)),
+                  ),
                   const SizedBox(width: 8),
                   SizedBox(
                     width: 100,
-                    child: blueBtn('العب', () {
+                    child: Opacity(
+                      opacity: gs.natFriendlyWindow != null && !gs.natFriendlyDone ? 1 : 0.45,
+                      child: blueBtn('العب', () {
                       final err = gs.natFriendly(nation);
                       final l = gs.natJobLog.isEmpty ? null : gs.natJobLog.first;
                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'انتهت المباراة: ${l![2]}-${l[3]} أمام $nation')));
-                    }),
+                    })),
                   ),
                 ]))
               else if (gs.natJob == null)

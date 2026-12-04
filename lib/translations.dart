@@ -1,5 +1,6 @@
 // ملف مُولَّد: ترجمات النصوص (العربية → English / Français / Español)
 const Map<String, List<String>> kTr = {
+  'الودية تُلعب في نوافذ الفيفا فقط': ['Friendlies are played in FIFA windows only', 'Les matchs amicaux se jouent uniquement pendant les trêves FIFA', 'Los amistosos solo se juegan en fechas FIFA'],
   'تصفيات رسمية': ['Official qualifiers', 'Qualifications officielles', 'Clasificatorias oficiales'],
   'اختر منتخباً لتدريبه': ['Pick a national team to coach', 'Choisir une sélection à entraîner', 'Elige una selección para dirigir'],
   'ابحث عن منتخب…': ['Search a national team…', 'Rechercher une sélection…', 'Buscar selección…'],
