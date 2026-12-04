@@ -5,7 +5,6 @@ import 'package:football_manager/data.dart';
 import 'package:football_manager/game_state.dart';
 import 'package:football_manager/models.dart';
 import 'package:football_manager/scout_report.dart';
-import 'package:football_manager/world_leagues.dart';
 
 List<Team> _pool(Random r, int base, int n, String tag) => [for (var i = 0; i < n; i++) createTeam(r, base + i, '$tag ${i + 1}', 3 + i % 5)];
 
