@@ -1334,7 +1334,79 @@ class GameState extends ChangeNotifier {
 
   // ───────── الجدول ─────────
   void _buildFixtures() {
-    final arr = teams.map((t) => t.id).toList()..shuffle(rng);
+    final ids = teams.map((t) => t.id).toList();
+    final n = ids.length;
+    List<List<Fixture>>? best;
+    var bestScore = 1 << 30;
+    // نولّد عدة جداول متوازنة ونختار الأقل تتابعاً للعب على الأرض أو خارجها
+    for (var attempt = 0; attempt < 60; attempt++) {
+      final arr = [...ids]..shuffle(rng);
+      final cand = n.isEven ? _balancedRounds(arr) : _circleRounds(arr);
+      final s = fixtureStreakScore(cand, ids);
+      if (s < bestScore) {
+        bestScore = s;
+        best = cand;
+      }
+      if (s == 0) break;
+    }
+    rounds = best!;
+  }
+
+  /// مقياس عدم التوازن: مجموع ما يتجاوز 2 من تتابع الأرض أو الخارج لكل فريق (0 = ممتاز)
+  static int fixtureStreakScore(List<List<Fixture>> rounds, List<int> ids) {
+    var bad = 0;
+    for (final id in ids) {
+      var run = 0;
+      bool? last;
+      for (final r in rounds) {
+        final f = r.where((x) => x.home == id || x.away == id).firstOrNull;
+        if (f == null) continue;
+        final h = f.home == id;
+        run = (last == h) ? run + 1 : 1;
+        last = h;
+        if (run > 2) bad += run - 2;
+      }
+    }
+    return bad;
+  }
+
+  /// طريقة الدائرة مع ثبات الفريق الأخير: الأرض والخارج بالتناوب تقريباً (أقصى كسر واحد لكل فريق في نصف الموسم)
+  List<List<Fixture>> _balancedRounds(List<int> arr) {
+    final n = arr.length, m = n - 1;
+    final first = <List<Fixture>>[];
+    for (var r = 0; r < m; r++) {
+      final round = <Fixture>[];
+      // لقاءات الفرق العادية: i+j ≡ r (mod m)
+      for (var i = 0; i < m; i++) {
+        final j = ((r - i) % m + m) % m;
+        if (j > i) {
+          // المضيف: من يكون (i-j) mod m فردياً
+          final host = (((i - j) % m + m) % m).isOdd ? i : j;
+          round.add(Fixture(arr[host], arr[host == i ? j : i]));
+        }
+      }
+      // الفريق الثابت يواجه من يحقق 2i ≡ r (mod m)
+      var k = 0;
+      for (var i = 0; i < m; i++) {
+        if ((2 * i) % m == r) {
+          k = i;
+          break;
+        }
+      }
+      round.add(k.isEven ? Fixture(arr[n - 1], arr[k]) : Fixture(arr[k], arr[n - 1]));
+      first.add(round);
+    }
+    final second = [
+      for (final r in first) [for (final f in r) Fixture(f.away, f.home)]
+    ];
+    // نخلط ترتيب الجولات الداخلية قليلاً بلا كسر التوازن: نكتفي بتدوير البداية
+    final sh = rng.nextInt(m);
+    final firstRot = [...first.sublist(sh), ...first.sublist(0, sh)];
+    final secondRot = [...second.sublist(sh), ...second.sublist(0, sh)];
+    return [...firstRot, ...secondRot];
+  }
+
+  List<List<Fixture>> _circleRounds(List<int> arr) {
     final n = arr.length;
     final first = <List<Fixture>>[];
     for (var r = 0; r < n - 1; r++) {
@@ -1354,7 +1426,7 @@ class GameState extends ChangeNotifier {
     final second = [
       for (final r in first) [for (final f in r) Fixture(f.away, f.home)]
     ];
-    rounds = [...first, ...second];
+    return [...first, ...second];
   }
 
   void _setObjective() {

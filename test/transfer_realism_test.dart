@@ -187,4 +187,27 @@ void main() {
     final back = WorldLeague.fromJson(l.toJson());
     expect(back.sc['س|أ'], ['س', 'أ', 5, 2]);
   });
+
+  test('جدول الدوري متوازن: نصف المباريات على الأرض ولا أكثر من 3 متتالية', () {
+    for (var s = 0; s < 15; s++) {
+      final g = _newGame(900 + s);
+      for (final tm in g.teams) {
+        var home = 0, away = 0, run = 0, mx = 0;
+        bool? last;
+        final opps = <int>{};
+        for (final r in g.rounds) {
+          final f = r.firstWhere((x) => x.home == tm.id || x.away == tm.id);
+          final h = f.home == tm.id;
+          h ? home++ : away++;
+          run = last == h ? run + 1 : 1;
+          last = h;
+          if (run > mx) mx = run;
+          opps.add(h ? f.away : f.home);
+        }
+        expect(home, away, reason: 'seed $s ${tm.name}');
+        expect(mx, lessThanOrEqualTo(3), reason: 'seed $s ${tm.name}');
+        expect(opps.length, g.teams.length - 1);
+      }
+    }
+  });
 }
