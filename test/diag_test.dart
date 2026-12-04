@@ -428,6 +428,12 @@ void main() {
     }
     gs.ensureNat();
     final opp = gs.nat.pts.keys.firstWhere((k) => k != 'إسبانيا');
+    expect(gs.natFriendly(opp) != null, true, reason: 'الودية لا تُلعب خارج نوافذ الفيفا');
+    // نتقدّم بالأسابيع حتى تحلّ نافذة ودية
+    for (var w = 0; w < 40 && gs.natFriendlyWindow == null; w++) {
+      gs.week = w;
+    }
+    expect(gs.natFriendlyWindow != null, true, reason: 'توجد نافذة ودية في الموسم');
     expect(gs.natFriendly(opp), null);
     expect(gs.natFriendly(opp) != null, true, reason: 'ودية واحدة بالأسبوع');
     expect(gs.natJobLog.isNotEmpty, true);
