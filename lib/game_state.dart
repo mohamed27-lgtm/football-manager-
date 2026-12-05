@@ -4485,7 +4485,7 @@ class GameState extends ChangeNotifier {
   }
 
   /// عروض نوع واحد: العلامات إقليمية حسب دولة الدوري، والسعر يتبع المكانة والمركز والملعب وغنى الدوري
-  void _genOffersFor(String type, {String? renewBrand, int max = 3}) {
+  void _genOffersFor(String type, {String? renewBrand, int limit = 3}) {
     final er = econRevenue(country);
     final standing = (0.55 * (user.reputation / 5.0) + 0.45 * (fans / 100.0)).clamp(0.05, 1.0);
     final myRank = 1 + teams.where((t) => t.strength > user.strength).length;
@@ -4520,7 +4520,7 @@ class GameState extends ChangeNotifier {
       if (rb != null) offers.add(build(rb, 2 + rng.nextInt(2), renewal: true));
     }
     for (final b in pool.where((b) => b.$1 != renewBrand)) {
-      if (offers.length >= max) break;
+      if (offers.length >= limit) break;
       offers.add(build(b, 1 + rng.nextInt(4)));
     }
     sponsorOffers[type] = offers;
@@ -4543,7 +4543,7 @@ class GameState extends ChangeNotifier {
       final vacant = [for (final t in sponsorTypes.keys) if (deals.every((d) => d.type != t) && (sponsorOffers[t] ?? const []).isEmpty) t];
       if (vacant.isNotEmpty) {
         final t = vacant[rng.nextInt(vacant.length)];
-        _genOffersFor(t, max: 1);
+        _genOffersFor(t, limit: 1);
         final o = sponsorOffers[t]?.firstOrNull;
         if (o != null) news.insert(0, '📨 عرض رعاية مفاجئ من ${o.deal.brand} (${sponsorTypes[t]})');
       }
