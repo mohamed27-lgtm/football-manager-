@@ -7,6 +7,49 @@ import 'models.dart';
 import 'widgets.dart';
 import 'trophies.dart';
 
+/// اللون المميز لكل بطولة (ألوان تقريبية لهويتها المعروفة، بلا شعارات)
+Color cupAccent(Cup c) {
+  final n = c.name;
+  if (c.key == 'ic') return const Color(0xFFC9A24A);
+  if (c.key == 'cwc') return const Color(0xFFE6B422);
+  if (n.contains('كوبا ليبرتادوريس')) return const Color(0xFFE0B100);
+  if (n.contains('سودأمريكانا')) return const Color(0xFF1AA3E8);
+  if (n.contains('كونكاكاف')) return n.contains('أبطال') ? const Color(0xFFD9232D) : const Color(0xFF14A38B);
+  if (n.contains('الكونفدرالية الأفريقية')) return const Color(0xFFE8731A);
+  if (n.contains('أبطال أفريقيا')) return const Color(0xFF1E9E54);
+  if (n.contains('آسيا 2')) return const Color(0xFFE4572E);
+  if (n.contains('آسيا')) return const Color(0xFFD4A017);
+  if (n.contains('المؤتمر')) return const Color(0xFF2BB673);
+  if (n.contains('الدوري الأوروبي')) return const Color(0xFFF58220);
+  if (n.contains('أبطال أوروبا')) return const Color(0xFF3D6BFF);
+  return const Color(0xFF1ABC9C);
+}
+
+/// يوسّط المحتوى العريض أفقياً عند الفتح (الشجرة متماثلة)
+class _Centered extends StatefulWidget {
+  final double contentW;
+  final Widget child;
+  const _Centered({required this.contentW, required this.child});
+  @override
+  State<_Centered> createState() => _CenteredState();
+}
+
+class _CenteredState extends State<_Centered> {
+  ScrollController? _c;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, bc) {
+        final extra = widget.contentW - bc.maxWidth;
+        if (extra <= 0) return SizedBox(width: bc.maxWidth, child: widget.child);
+        _c ??= ScrollController(initialScrollOffset: extra / 2);
+        return SingleChildScrollView(controller: _c, scrollDirection: Axis.horizontal, child: SizedBox(width: widget.contentW, child: widget.child));
+      });
+  @override
+  void dispose() {
+    _c?.dispose();
+    super.dispose();
+  }
+}
+
 /// مباراة في الشجرة (قد تكون فارغة لدور لم تُحسم أطرافه بعد)
 class _VM {
   String? home, away;
@@ -152,13 +195,15 @@ class CupTree extends StatelessWidget {
     if (right != null) _layout(right, rc);
     final units = max(lc[0], rc[0]).clamp(1, 64).toDouble();
     final cols = 2 * rounds.length - 1;
-    const rowH = 62.0;
+    const rowH = 86.0;
+    final accent = cupAccent(cup);
+    final minW = cols * 74.0 + 8;
 
-    return LayoutBuilder(builder: (context, bc) {
-      final w = bc.maxWidth - 8;
+    return _Centered(contentW: minW, child: LayoutBuilder(builder: (context, bc) {
+      final w = max(bc.maxWidth, minW) - 8;
       final cw = w / cols;
       final cardW = cw - 8;
-      final h = units * rowH + 70;
+      final h = units * rowH + 110;
       final pos = <_N, Offset>{};
       final lines = <(Offset, Offset)>[];
       void place(_N? n, bool leftSide) {
@@ -192,12 +237,12 @@ class CupTree extends StatelessWidget {
         Widget row(String? name, int? g, bool win, bool lose) {
           final t = name == null ? null : _teamByName(name);
           return SizedBox(
-            height: 25,
+            height: 34,
             child: Row(children: [
-              if (t != null) teamBadge(t, size: 18) else Container(width: 18, height: 18, decoration: BoxDecoration(color: kCard2, shape: BoxShape.circle)),
+              if (t != null) teamBadge(t, size: 26) else Container(width: 26, height: 26, decoration: BoxDecoration(color: kCard2, shape: BoxShape.circle)),
               const SizedBox(width: 4),
               Expanded(
-                child: Text(g == null ? '' : '$g', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, fontWeight: win ? FontWeight.w900 : FontWeight.w500, color: lose ? kMuted : (win ? kAccent : null))),
+                child: Text(g == null ? '' : '$g', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: win ? FontWeight.w900 : FontWeight.w500, color: lose ? kMuted : (win ? accent : null))),
               ),
             ]),
           );
@@ -205,20 +250,20 @@ class CupTree extends StatelessWidget {
 
         final won = v.homeWon;
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-          decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(8), border: Border.all(color: (v.home == gs.user.name || v.away == gs.user.name) ? kAccent : kLine)),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+          decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(10), border: Border.all(color: (v.home == gs.user.name || v.away == gs.user.name) ? accent : kLine, width: (v.home == gs.user.name || v.away == gs.user.name) ? 1.8 : 1)),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             row(v.home, v.hg, won == true, won == false),
             row(v.away, v.ag, won == false, won == true),
-            if (v.pen != null) Text(v.pen!, style: const TextStyle(fontSize: 9, color: kMuted)),
+            if (v.pen != null) Text(v.pen!, style: const TextStyle(fontSize: 11, color: kMuted)),
           ]),
         );
       }
 
       final children = <Widget>[
-        Positioned.fill(child: CustomPaint(painter: _Lines(lines, finalPos, cardW, kLine))),
-        for (final e in pos.entries) Positioned(left: e.value.dx, top: e.value.dy - 27, width: cardW, child: card(e.key.vm)),
-        Positioned(left: finalPos.dx, top: finalPos.dy - 27, width: cardW, child: card(final0)),
+        Positioned.fill(child: CustomPaint(painter: _Lines(lines, finalPos, cardW, accent))),
+        for (final e in pos.entries) Positioned(left: e.value.dx, top: e.value.dy - 34, width: cardW, child: card(e.key.vm)),
+        Positioned(left: finalPos.dx, top: finalPos.dy - 34, width: cardW, child: card(final0)),
       ];
       final champ = cup.done && cup.champion != null ? gs.team(cup.champion!) : null;
       return SizedBox(
@@ -227,16 +272,16 @@ class CupTree extends StatelessWidget {
           ...children,
           Positioned(
             left: finalPos.dx - 8,
-            top: finalPos.dy + 38,
+            top: finalPos.dy + 46,
             width: cardW + 16,
             child: Column(children: [
-              trophyImage(trophyKey(cup.name, gs.leagueName), size: 44),
-              if (champ != null) Text(champ.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+              trophyImage(trophyKey(cup.name, gs.leagueName), size: 64),
+              if (champ != null) Text(champ.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
             ]),
           ),
         ]),
       );
-    });
+    }));
   }
 
   Team? _teamByName(String n) {
@@ -257,8 +302,8 @@ class _Lines extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = const Color(0xFF1ABC9C)
-      ..strokeWidth = 1.6
+      ..color = color
+      ..strokeWidth = 2.2
       ..style = PaintingStyle.stroke;
     for (final (a, b) in lines) {
       final mx = (a.dx + b.dx) / 2;
