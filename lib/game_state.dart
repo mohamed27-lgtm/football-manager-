@@ -688,6 +688,7 @@ class GameState extends ChangeNotifier {
   int bigWinD = 0, bigLossD = 0;
   int pressWeek = -1;
   final List<SponsorDeal> deals = [];
+  final Map<String, String> _renewBrand = {}; // راعٍ راضٍ سيقدم عرض تجديد في الموسم القادم
   Map<String, List<SponsorOffer>> sponsorOffers = {};
   int ffpBreaches = 0;
   bool transferBan = false;
@@ -1716,7 +1717,7 @@ class GameState extends ChangeNotifier {
     if (home) fans = (fans + ((1 - priceIndex) * 1.6).clamp(-0.6, 0.5) + 0.05 * (user.fanZone - 1)).clamp(0, 100).toDouble();
     final broadcast = clubStature * (0.35 + 0.1 * user.reputation) * divFactor * (0.85 + 0.3 * (teams.length - position) / max(1, teams.length - 1)) * (0.92 + 0.16 * fans / 100) * er;
     final sponsor = clubStature * (0.25 + 0.1 * user.reputation + (position <= 3 ? 0.2 : 0.0)) * 0.5 * (0.8 + 0.4 * fans / 100) +
-        dealsIncome * (0.9 + 0.2 * fans / 100);
+        dealsIncome * (0.9 + 0.2 * fans / 100) / max(0.001, er);
     // تسويق نجومك: قمصان وحقوق صورة تتناسب مع هالة الجوائز وشعبية النادي
     final merch = user.squad.fold<double>(0, (a, p) => a + p.awardBoost) * 0.5 * (0.5 + fans / 100);
     final sponsorX = (sponsor + merch) * (1 + 0.05 * mk) * (1 + 0.03 * (user.fanZone - 1)) * er;
@@ -1755,6 +1756,7 @@ class GameState extends ChangeNotifier {
     this._weeklyJobs();
     this._projectsTick();
     this._campaignsTick();
+    _sponsorWeekly();
     this._renewalTick(position);
     this._intlTick();
     this._awardsTick();
@@ -3304,14 +3306,9 @@ class GameState extends ChangeNotifier {
 
     _trimFreeAgents();
     rivalSeasonBoost();
-    for (final d in deals) {
-      d.years--;
-    }
-    for (final d in deals.where((d) => d.years <= 0)) {
-      news.insert(0, '📄 انتهى عقد الرعاية مع ${d.brand}');
-    }
-    deals.removeWhere((d) => d.years <= 0);
+    final divBefore = div;
     _movePyramid(finalTable, pos);
+    sponsorSeasonEnd(pos, divBefore);
     this._contractExpiry();
     this._applyPendingJob();
     jobOffers.clear();
@@ -4482,28 +4479,108 @@ class GameState extends ChangeNotifier {
     sponsorOffers = {};
     for (final type in sponsorTypes.keys) {
       if (deals.any((d) => d.type == type)) continue;
-      // مكانة النادي (0..1): السمعة + الجماهير → تحدد من يرغب برعايتك وبكم
-      final standing = (0.55 * (user.reputation / 5.0) + 0.45 * (fans / 100.0)).clamp(0.05, 1.0);
-      final all = sponsorBrands[type]!;
-      var pool = all.where((b) => tierFans[b.$2]! <= fans && (b.$2 > 1 || standing >= 0.7) && (b.$2 > 2 || standing >= 0.4)).toList()..shuffle(rng);
-      // الشركات الصغيرة لا تهتم بالأندية الكبرى بسعر منخفض؛ الكبرى تحتاج مكانة
-      if (pool.length < 2) pool = all.where((b) => b.$2 == 3).toList()..shuffle(rng);
-      final offers = <SponsorOffer>[];
-      for (final b in pool.take(3)) {
-        final years = 1 + rng.nextInt(4);
-        final tierF = b.$2 == 1 ? 1.25 : (b.$2 == 2 ? 1.0 : 0.8);
-        final base = (0.1 + 1.2 * pow(standing, 2.2)) * typeMult[type]! * tierF * (0.92 + 0.16 * rng.nextDouble()) * (1 + 0.05 * (4 - years));
-        final weekly = (base * 100).round() / 100;
-        final bonus = years >= 3 ? (weekly * 4 * 10).round() / 10 : 0.0;
-        offers.add(SponsorOffer(SponsorDeal(type, b.$1, weekly, years), bonus));
-      }
-      sponsorOffers[type] = offers;
+      _genOffersFor(type, renewBrand: _renewBrand[type]);
     }
+    _renewBrand.clear();
+  }
+
+  /// عروض نوع واحد: العلامات إقليمية حسب دولة الدوري، والسعر يتبع المكانة والمركز والملعب وغنى الدوري
+  void _genOffersFor(String type, {String? renewBrand, int max = 3}) {
+    final er = econRevenue(country);
+    final standing = (0.55 * (user.reputation / 5.0) + 0.45 * (fans / 100.0)).clamp(0.05, 1.0);
+    final myRank = 1 + teams.where((t) => t.strength > user.strength).length;
+    final perfF = myRank <= 3 ? 1.1 : (myRank > teams.length * 0.75 ? 0.9 : 1.0);
+    final statF = 0.85 + 0.15 * clubStature;
+    final all = sponsorBrandsFor(type, country);
+    var pool = all.where((b) => tierFans[b.$2]! <= fans && (b.$2 > 1 || standing >= 0.7) && (b.$2 > 2 || standing >= 0.4)).toList()..shuffle(rng);
+    if (pool.length < 2) pool = all.where((b) => b.$2 == 3).toList()..shuffle(rng);
+    if (pool.isEmpty) pool = [...all]..shuffle(rng);
+    final rounds = this.rounds.isEmpty ? 38 : this.rounds.length;
+    SponsorOffer build((String, int) b, int years, {bool renewal = false}) {
+      final tierF = b.$2 == 1 ? 1.25 : (b.$2 == 2 ? 1.0 : 0.8);
+      var base = (0.1 + 1.2 * pow(standing, 2.2)) * typeMult[type]! * tierF * (0.92 + 0.16 * rng.nextDouble()) * (1 + 0.05 * (4 - years)) * perfF * statF * er;
+      if (renewal) base *= 1.04;
+      var target = 0;
+      var endBonus = 0.0;
+      if (rng.nextDouble() < 0.5) {
+        target = (myRank - 2).clamp(1, max(1, teams.length ~/ 2)).toInt();
+        base *= 0.94; // يقبل منك أقل أسبوعياً مقابل فرصة مكافأة النتائج
+        endBonus = (base * rounds * 0.3 * 10).round() / 10;
+      }
+      final weekly = (base * 1000).round() / 1000;
+      final relCut = years >= 2 && b.$2 <= 2;
+      final esc = years >= 3 ? 0.03 + 0.01 * rng.nextInt(4) : 0.0;
+      final bonus = years >= 3 ? (weekly * 4 * 10).round() / 10 : 0.0;
+      return SponsorOffer(SponsorDeal(type, b.$1, weekly, years, target: target, endBonus: endBonus, relCut: relCut, esc: esc), bonus, renewal: renewal);
+    }
+
+    final offers = <SponsorOffer>[];
+    if (renewBrand != null) {
+      final rb = all.where((b) => b.$1 == renewBrand).firstOrNull;
+      if (rb != null) offers.add(build(rb, 2 + rng.nextInt(2), renewal: true));
+    }
+    for (final b in pool.where((b) => b.$1 != renewBrand)) {
+      if (offers.length >= max) break;
+      offers.add(build(b, 1 + rng.nextInt(4)));
+    }
+    sponsorOffers[type] = offers;
+  }
+
+  /// أسبوعياً: تنتهي مهلة العروض، وقد يصلك عرض مفاجئ لموقع شاغر عندما تكون مكانتك جيدة
+  void _sponsorWeekly() {
+    for (final e in sponsorOffers.entries.toList()) {
+      final nl = <SponsorOffer>[];
+      for (final o in e.value) {
+        if (o.ttl <= 1) {
+          news.insert(0, '⌛ انتهت مهلة عرض ${o.deal.brand} (${sponsorTypes[o.deal.type]})');
+        } else {
+          nl.add(o.copy(ttl: o.ttl - 1));
+        }
+      }
+      sponsorOffers[e.key] = nl;
+    }
+    if (rng.nextDouble() < 0.035 + (fans > 70 ? 0.02 : 0.0)) {
+      final vacant = [for (final t in sponsorTypes.keys) if (deals.every((d) => d.type != t) && (sponsorOffers[t] ?? const []).isEmpty) t];
+      if (vacant.isNotEmpty) {
+        final t = vacant[rng.nextInt(vacant.length)];
+        _genOffersFor(t, max: 1);
+        final o = sponsorOffers[t]?.firstOrNull;
+        if (o != null) news.insert(0, '📨 عرض رعاية مفاجئ من ${o.deal.brand} (${sponsorTypes[t]})');
+      }
+    }
+  }
+
+  /// نهاية الموسم: مكافآت الأداء، تخفيض الهبوط، الزيادة السنوية، وتجديد الراعي الراضي
+  void sponsorSeasonEnd(int pos, int divBefore) {
+    final relegated = div > divBefore;
+    for (final d in deals) {
+      if (d.endBonus > 0 && d.target > 0 && pos <= d.target) {
+        user.budget += d.endBonus;
+        fin.add('sponsor', d.endBonus, note: 'مكافأة أداء من ${d.brand}');
+        news.insert(0, '🏅 ${d.brand} دفع مكافأة ${money1(d.endBonus)} لإنهائك الدوري ضمن المركز ${d.target}');
+      } else if (d.endBonus > 0 && d.target > 0) {
+        news.insert(0, '📉 لم تبلغ المركز ${d.target} فلم تُصرف مكافأة ${d.brand}');
+      }
+      if (relegated && d.relCut) {
+        d.weekly = (d.weekly * 0.65 * 1000).round() / 1000;
+        news.insert(0, '⬇️ فعّل ${d.brand} بند الهبوط: خُفّض دخل العقد 35%');
+      }
+      if (d.esc > 0 && d.years > 1) d.weekly = (d.weekly * (1 + d.esc) * 1000).round() / 1000;
+    }
+    for (final d in deals) {
+      d.years--;
+    }
+    for (final d in deals.where((d) => d.years <= 0)) {
+      news.insert(0, '📄 انتهى عقد الرعاية مع ${d.brand}');
+      if (!relegated && pos <= max(3, (teams.length * 0.6).round())) _renewBrand[d.type] = d.brand;
+    }
+    deals.removeWhere((d) => d.years <= 0);
   }
 
   String? signSponsor(SponsorOffer o) {
     if (deals.any((d) => d.type == o.deal.type)) return 'لديك صفقة سارية من هذا النوع';
-    deals.add(SponsorDeal(o.deal.type, o.deal.brand, o.deal.weekly, o.deal.years));
+    final d = o.deal;
+    deals.add(SponsorDeal(d.type, d.brand, d.weekly, d.years, target: d.target, endBonus: d.endBonus, relCut: d.relCut, esc: d.esc));
     sponsorOffers.remove(o.deal.type);
     if (o.bonus > 0) {
       user.budget += o.bonus;

@@ -1,5 +1,18 @@
 // ترجمات pt: المفتاح عربي كما في kTr
 const Map<String, String> kTrPt = {
+  '🔁 عرض تجديد من راعيك الحالي': '🔁 Oferta de renovação do seu patrocinador atual',
+  '🎯 مكافأة {} إن أنهيت الدوري ضمن المركز {}': '🎯 Prémio de {} se terminar a liga até ao {}.º lugar',
+  '⚠️ ينخفض دخل العقد 35% عند الهبوط': '⚠️ O rendimento do contrato cai 35% em caso de descida',
+  '📈 زيادة {}% سنوياً': '📈 Aumento anual de {}%',
+  '⌛ يبقى العرض {} أسابيع': '⌛ Oferta válida por mais {} semanas',
+  '🤝 جولات التفاوض: {}/3': '🤝 Rondas de negociação: {}/3',
+  'استنفدت جولات التفاوض مع {}': 'Esgotou as rondas de negociação com {}',
+  '🤝 وافق {} على رفع عرضه {}%': '🤝 {} aceitou subir a oferta em {}%',
+  '⌛ انتهت مهلة عرض {} ({})': '⌛ A oferta de {} ({}) expirou',
+  '📨 عرض رعاية مفاجئ من {} ({})': '📨 Oferta de patrocínio surpresa de {} ({})',
+  '🏅 {} دفع مكافأة {} لإنهائك الدوري ضمن المركز {}': '🏅 {} pagou um prémio de {} por terminar a liga até ao {}.º lugar',
+  '📉 لم تبلغ المركز {} فلم تُصرف مكافأة {}': '📉 Não atingiu o {}.º lugar: o prémio de {} não foi pago',
+  '⬇️ فعّل {} بند الهبوط: خُفّض دخل العقد 35%': '⬇️ {} ativou a cláusula de descida: rendimento do contrato cortado em 35%',
   'يرى دوريك أقل مستوى من دوريه الحالي': 'Vê a sua liga abaixo da atual',
   'ينتقل إلى دوري أقوى: حافز كبير': 'Muda para uma liga mais forte: grande motivação',
   'ملاءمة التكتيك للاعبيك': 'Adequação tática dos seus jogadores',

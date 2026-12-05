@@ -1,5 +1,18 @@
 // ملف مُولَّد: ترجمات النصوص (العربية → English / Français / Español)
 const Map<String, List<String>> kTr = {
+  '🔁 عرض تجديد من راعيك الحالي': ['🔁 Renewal offer from your current sponsor', '🔁 Offre de renouvellement de votre sponsor actuel', '🔁 Oferta de renovación de tu patrocinador actual'],
+  '🎯 مكافأة {} إن أنهيت الدوري ضمن المركز {}': ['🎯 {} bonus if you finish the league in position {} or better', '🎯 Prime de {} si vous finissez dans les {} premiers', '🎯 Prima de {} si acabas la liga en el puesto {} o mejor'],
+  '⚠️ ينخفض دخل العقد 35% عند الهبوط': ['⚠️ Contract income drops 35% on relegation', '⚠️ Les revenus du contrat baissent de 35 % en cas de relégation', '⚠️ Los ingresos del contrato bajan un 35% si desciendes'],
+  '📈 زيادة {}% سنوياً': ['📈 {}% annual increase', '📈 Hausse annuelle de {} %', '📈 Aumento anual del {}%'],
+  '⌛ يبقى العرض {} أسابيع': ['⌛ Offer valid for {} more weeks', '⌛ Offre valable encore {} semaines', '⌛ La oferta sigue vigente {} semanas'],
+  '🤝 جولات التفاوض: {}/3': ['🤝 Negotiation rounds: {}/3', '🤝 Tours de négociation : {}/3', '🤝 Rondas de negociación: {}/3'],
+  'استنفدت جولات التفاوض مع {}': ['You have used up the negotiation rounds with {}', 'Vous avez épuisé les tours de négociation avec {}', 'Agotaste las rondas de negociación con {}'],
+  '🤝 وافق {} على رفع عرضه {}%': ['🤝 {} agreed to raise its offer by {}%', '🤝 {} a accepté de relever son offre de {} %', '🤝 {} aceptó subir su oferta un {}%'],
+  '⌛ انتهت مهلة عرض {} ({})': ['⌛ The offer from {} ({}) has expired', '⌛ L\'offre de {} ({}) a expiré', '⌛ La oferta de {} ({}) ha caducado'],
+  '📨 عرض رعاية مفاجئ من {} ({})': ['📨 Surprise sponsorship offer from {} ({})', '📨 Offre de sponsoring surprise de {} ({})', '📨 Oferta de patrocinio sorpresa de {} ({})'],
+  '🏅 {} دفع مكافأة {} لإنهائك الدوري ضمن المركز {}': ['🏅 {} paid a {} bonus for finishing the league in position {} or better', '🏅 {} a versé une prime de {} pour une place dans les {} premiers', '🏅 {} pagó una prima de {} por acabar la liga en el puesto {} o mejor'],
+  '📉 لم تبلغ المركز {} فلم تُصرف مكافأة {}': ['📉 You missed position {} so the bonus from {} was not paid', '📉 Place {} non atteinte : la prime de {} n\'est pas versée', '📉 No alcanzaste el puesto {}: no se pagó la prima de {}'],
+  '⬇️ فعّل {} بند الهبوط: خُفّض دخل العقد 35%': ['⬇️ {} triggered the relegation clause: contract income cut by 35%', '⬇️ {} a activé la clause de relégation : revenus du contrat réduits de 35 %', '⬇️ {} activó la cláusula de descenso: ingresos del contrato reducidos un 35%'],
   'يرى دوريك أقل مستوى من دوريه الحالي': ['Sees your league as below his current one', 'Juge votre championnat inférieur à son championnat actuel', 'Ve tu liga por debajo de la actual'],
   'ينتقل إلى دوري أقوى: حافز كبير': ['Moving to a stronger league: big motivation', 'Passe dans un championnat plus fort : grosse motivation', 'Pasa a una liga más fuerte: gran motivación'],
   'ملاءمة التكتيك للاعبيك': ['Tactics fit for your players', 'Adéquation tactique de vos joueurs', 'Ajuste táctico a tus jugadores'],

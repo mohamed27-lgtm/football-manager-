@@ -102,6 +102,7 @@ class _SponsorsScreenState extends State<SponsorsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(sponsorTypes[type]!, style: const TextStyle(color: kMuted, fontSize: 12)),
             Text(d.brand, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            ..._clauses(d),
             GestureDetector(
               onTap: () => snack(context, gs.cancelSponsor(d) ?? 'تم إنهاء العقد'),
               child: Text('إنهاء العقد (${money(gs.cancelCost(d))})', style: const TextStyle(color: kPrimary, fontSize: 11.5)),
@@ -114,6 +115,18 @@ class _SponsorsScreenState extends State<SponsorsScreen> {
         ]),
       ]),
     );
+  }
+
+  List<Widget> _clauses(SponsorDeal d, {bool renewal = false, int? ttl, int? nego}) {
+    Widget l(String s, {Color? c}) => Padding(padding: const EdgeInsets.only(top: 2), child: Text(s, style: TextStyle(color: c ?? kMuted, fontSize: 11.5, height: 1.3)));
+    return [
+      if (renewal) l('🔁 عرض تجديد من راعيك الحالي', c: const Color(0xFF1FA58A)),
+      if (d.target > 0 && d.endBonus > 0) l('🎯 مكافأة ${money(d.endBonus)} إن أنهيت الدوري ضمن المركز ${d.target}'),
+      if (d.relCut) l('⚠️ ينخفض دخل العقد 35% عند الهبوط', c: const Color(0xFFE5533D)),
+      if (d.esc > 0) l('📈 زيادة ${(d.esc * 100).round()}% سنوياً'),
+      if (ttl != null) l('⌛ يبقى العرض ${ttl} أسابيع'),
+      if (nego != null && nego > 0) l('🤝 جولات التفاوض: $nego/3'),
+    ];
   }
 
   Widget _offer(BuildContext context, SponsorOffer o) {
@@ -130,6 +143,8 @@ class _SponsorsScreenState extends State<SponsorsScreen> {
               const SizedBox(height: 2),
               Text(o.deal.brand, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
               Text('${_yr(o.deal.years)}${o.bonus > 0 ? ' • مكافأة ${money(o.bonus)}' : ''}', style: const TextStyle(color: kMuted, fontSize: 12)),
+              const SizedBox(height: 6),
+              ..._clauses(o.deal, renewal: o.renewal, ttl: o.ttl, nego: o.nego),
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [

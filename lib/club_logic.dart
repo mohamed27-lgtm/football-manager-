@@ -80,15 +80,20 @@ extension ClubLogic on GameState {
     }
   }
 
-  /// مفاوضة راعٍ على عرض: نجاح 55% يرفع المبلغ 8%، وإلا يسحب الراعي عرضه
+  /// مفاوضة راعٍ على عرض: الفرصة تتناقص مع كل محاولة (55% ثم 35% ثم 20%) والفشل يسحب العرض
   String? negotiateSponsor(SponsorOffer o) {
     final list = sponsorOffers[o.deal.type];
     if (list == null || !list.contains(o)) return 'العرض لم يعد متاحاً';
+    if (o.nego >= 3) return 'استنفدت جولات التفاوض مع ${o.deal.brand}';
     final i = list.indexOf(o);
-    if (rng.nextDouble() < 0.55) {
-      final nd = SponsorDeal(o.deal.type, o.deal.brand, (o.deal.weekly * 1.08 * 1000).round() / 1000, o.deal.years);
-      list[i] = SponsorOffer(nd, o.bonus);
-      news.insert(0, '🤝 وافق ${o.deal.brand} على رفع عرضه 8%');
+    const chance = [0.55, 0.35, 0.2];
+    const raise = [1.08, 1.05, 1.03];
+    final standingBoost = fans > 75 ? 0.05 : 0.0;
+    if (rng.nextDouble() < chance[o.nego] + standingBoost) {
+      final d = o.deal;
+      final nd = SponsorDeal(d.type, d.brand, (d.weekly * raise[o.nego] * 1000).round() / 1000, d.years, target: d.target, endBonus: d.endBonus, relCut: d.relCut, esc: d.esc);
+      list[i] = o.copy(deal: nd, nego: o.nego + 1);
+      news.insert(0, '🤝 وافق ${o.deal.brand} على رفع عرضه ${((raise[o.nego] - 1) * 100).round()}%');
     } else {
       list.removeAt(i);
       news.insert(0, '❌ سحب ${o.deal.brand} عرضه بعد المفاوضة');

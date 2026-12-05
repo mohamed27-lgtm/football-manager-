@@ -1,5 +1,18 @@
 // ترجمات tr: المفتاح عربي كما في kTr
 const Map<String, String> kTrTr = {
+  '🔁 عرض تجديد من راعيك الحالي': '🔁 Mevcut sponsorunuzdan yenileme teklifi',
+  '🎯 مكافأة {} إن أنهيت الدوري ضمن المركز {}': '🎯 {} prim: ligiyi {}. sıra veya üzerinde bitirirseniz',
+  '⚠️ ينخفض دخل العقد 35% عند الهبوط': '⚠️ Küme düşerseniz sözleşme geliri %35 düşer',
+  '📈 زيادة {}% سنوياً': '📈 Yıllık %{} artış',
+  '⌛ يبقى العرض {} أسابيع': '⌛ Teklif {} hafta daha geçerli',
+  '🤝 جولات التفاوض: {}/3': '🤝 Pazarlık turları: {}/3',
+  'استنفدت جولات التفاوض مع {}': '{} ile pazarlık turlarınız bitti',
+  '🤝 وافق {} على رفع عرضه {}%': '🤝 {} teklifini %{} artırmayı kabul etti',
+  '⌛ انتهت مهلة عرض {} ({})': '⌛ {} ({}) teklifinin süresi doldu',
+  '📨 عرض رعاية مفاجئ من {} ({})': '📨 {} ({}) şirketinden sürpriz sponsorluk teklifi',
+  '🏅 {} دفع مكافأة {} لإنهائك الدوري ضمن المركز {}': '🏅 {} sponsoru {} prim ödedi: ligi {}. sıra veya üzerinde bitirdiniz',
+  '📉 لم تبلغ المركز {} فلم تُصرف مكافأة {}': '📉 {}. sıraya ulaşamadınız: {} primi ödenmedi',
+  '⬇️ فعّل {} بند الهبوط: خُفّض دخل العقد 35%': '⬇️ {} küme düşme maddesini işletti: sözleşme geliri %35 düştü',
   'يرى دوريك أقل مستوى من دوريه الحالي': 'Ligenizi mevcut liginin altında görüyor',
   'ينتقل إلى دوري أقوى: حافز كبير': 'Daha güçlü bir lige geçiyor: büyük motivasyon',
   'ملاءمة التكتيك للاعبيك': 'Taktiğin oyuncularınıza uyumu',
