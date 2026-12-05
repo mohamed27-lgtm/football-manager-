@@ -197,7 +197,7 @@ class CupTree extends StatelessWidget {
     final cols = 2 * rounds.length - 1;
     const rowH = 86.0;
     final accent = cupAccent(cup);
-    final minW = cols * 74.0 + 8;
+    final minW = cols * 64.0 + 8;
 
     return _Centered(contentW: minW, child: LayoutBuilder(builder: (context, bc) {
       final w = max(bc.maxWidth, minW) - 8;
