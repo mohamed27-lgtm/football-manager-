@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 import 'manager_screen.dart';
+import 'perks_screen.dart';
 import 'i18n.dart';
 import 'lineup_pages.dart';
 import 'match_pages.dart';
@@ -172,6 +173,7 @@ class _MoreTabState extends State<MoreTab> {
         (Icons.history_edu_rounded, 'تاريخ النادي', () => _push(HistoryScreen(gs: gs))),
         (Icons.work_outline_rounded, 'عقدي والعروض', () => _push(JobsScreen(gs: gs))),
         (Icons.school_rounded, 'رخصة المدرب', () => _push(ManagerScreen(gs: gs))),
+        (Icons.monetization_on_rounded, 'مكتب المدرب', () => _push(PerksScreen(gs: gs))),
       ]),
     ];
     final ql = q.trim().toLowerCase();

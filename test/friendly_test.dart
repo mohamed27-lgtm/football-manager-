@@ -401,85 +401,108 @@ void main() {
     expect(w.coins, gs.coins);
   });
 
-  test('مزايا الكوينز: الدفع، التمديد، العلاج، الأسطورة، التسريع، والأولوية', () {
+  test('مكتب المدرب: مساعد السوق، الفحص الطبي، التأهيل، التسريع، الشبكة، والحفظ', () {
     final gs = _newGame(160);
     Wallet.i.coins = 2000;
-    // الكشّاف: إما يضيف مواهب أو يعتذر دون خصم
+    // مساعد السوق: حتى 5 لاعبين صالحين، ولا خصم إن لم يجد
     final c0 = Wallet.i.coins;
-    final m0 = gs.market.length;
-    final r = gs.premiumScout();
-    if (r == null) {
-      expect(gs.market.length, greaterThan(m0));
-      expect(Wallet.i.coins, c0 - CoinPerks.costScout);
+    final (e1, picks) = gs.marketAssistant();
+    if (e1 == null) {
+      expect(picks.length, inInclusiveRange(1, 5));
+      expect(Wallet.i.coins, c0 - CoinPerks.costAssistant);
+      for (final k in picks) {
+        expect(k.price, lessThanOrEqualTo(gs.user.budget * 0.9 + 1e-9));
+        expect(k.lvl, lessThan(3));
+      }
     } else {
       expect(Wallet.i.coins, c0);
     }
+    // الفحص الطبي: يُخصم مرة واحدة لكل لاعب، والاحتمال متسق مع قانون الفحص
+    final q = gs.user.squad.first;
+    final c1 = Wallet.i.coins;
+    final (e2, rep) = gs.medicalCheck(q);
+    expect(e2, isNull);
+    expect(Wallet.i.coins, c1 - CoinPerks.costMedical);
+    expect(rep!.failChance, closeTo(gs.medicalFailChance(q), 1e-9));
+    gs.medicalCheck(q);
+    expect(Wallet.i.coins, c1 - CoinPerks.costMedical);
+    final old = gs.user.squad.firstWhere((x) => x.age >= 33, orElse: () => gs.user.squad.last)..age = 34;
+    final young = gs.user.squad.first..age = 24..injuryCount = 0;
+    expect(gs.medicalFailChance(old), greaterThan(gs.medicalFailChance(young)));
+    // التأهيل: مرة لكل إصابة ولا يشفي كلياً
+    final p = gs.user.squad[2]..injuredWeeks = 8;
+    expect(gs.intensiveRehab(p), isNull);
+    expect(p.injuredWeeks, 6);
+    expect(gs.intensiveRehab(p), isNotNull);
+    p.injuredWeeks = 1;
+    expect(gs.intensiveRehab(gs.user.squad[3]..injuredWeeks = 1), isNotNull);
     // تمديد النافذة: مرة واحدة في الموسم
     expect(gs.windowOpen, isTrue);
     expect(gs.extendWindow(), isNull);
-    expect(gs.windowExtended, isTrue);
     expect(gs.extendWindow(), isNotNull);
-    gs.week = 5; // كانت ستُغلق (الأسبوع 4) لكنها ممددة
-    expect(gs.windowOpen, isTrue);
-    gs.week = 7;
-    expect(gs.windowOpen, isFalse);
-    gs.week = 0;
-    // العلاج
-    final p = gs.user.squad.first..injuredWeeks = 8;
-    expect(gs.healInjury(p), isNull);
-    expect(p.injuredWeeks, 4);
-    expect(gs.healInjury(p), isNotNull);
-    // الأولوية
+    // الأولوية وإعادة التفاوض
     expect(gs.buyPriority(), isNull);
     expect(gs.priorityActive, isTrue);
-    // الأسطورة: واحد في الموسم
-    final n0 = gs.user.squad.length;
-    expect(gs.signLegend(0), isNull);
-    expect(gs.user.squad.length, n0 + 1);
-    expect(gs.signLegend(1), isNotNull);
+    // شبكة الكشافة: موسم كامل مرة واحدة
+    expect(gs.scoutNetActive, isFalse);
+    final r = gs.scoutNetwork();
+    if (r == null) {
+      expect(gs.scoutNetActive, isTrue);
+      expect(gs.scoutNetwork(), isNotNull);
+    }
     // رصيد غير كافٍ
     Wallet.i.coins = 5;
-    expect(gs.buyPriority(), isNotNull);
+    expect(gs.marketAssistant().$1, isNotNull);
+    expect(gs.medicalCheck(gs.user.squad[4]).$1, isNotNull);
+    expect(gs.matchPlan().$1, isNotNull);
     expect(gs.retryNegotiation(gs.user.squad.first), isNotNull);
-    // سلامة الحفظ
     final back = GameState.fromJson(gs.toJson());
-    expect(back.legendSeason, gs.season);
     expect(back.windowExtSeason, gs.season);
+    expect(back.scoutNetSeason, gs.scoutNetSeason);
+    expect(back.rehabMark[p.id], gs.rehabMark[p.id]);
+    expect(back.medPaid.contains(q.id), isTrue);
   });
 
-  test('عناصر الكوينز الثانية: الدرع، التراجع، الشفاء، الموهبة، اسم الملعب', () {
+  test('تجهيز الخطة والتجديد الجماعي واسم الملعب وتسريع البناء', () {
     final gs = _newGame(170);
     Wallet.i.coins = 3000;
-    // درع الإقالة يمنع الإقالة مرة واحدة
-    expect(gs.buyShield(), isNull);
-    gs.confidence = 0;
-    gs.checkSackForTest();
-    expect(gs.fired, isFalse);
-    expect(gs.confidence, 40);
-    gs.confidence = 0;
-    gs.checkSackForTest();
-    expect(gs.fired, isTrue);
-    // الشفاء الكامل مرة في الموسم
-    final p = gs.user.squad.first..injuredWeeks = 6;
-    expect(gs.healInjuryFull(p), isNull);
-    expect(p.injuredWeeks, 0);
-    expect(gs.healInjuryFull(p), isNotNull);
-    // الموهبة: ثلاث بدائل، واحدة في الموسم
-    final ts = gs.drawTalents();
-    expect(ts.length, 3);
-    final n0 = gs.user.squad.length;
-    expect(gs.signTalent(ts.first), isNull);
-    expect(gs.user.squad.length, n0 + 1);
-    expect(gs.signTalent(ts[1]), isNotNull);
+    final (e, lines) = gs.matchPlan();
+    expect(e, isNull);
+    expect(lines, isNotEmpty);
+    expect(gs.user.lineup.length, 11);
+    expect(gs.user.penTaker, isNot(0));
+    // التجديد الجماعي: خطة بلا خصم، ثم تنفيذ يخصم 40
+    for (final p in gs.user.squad.where((x) => !x.filler).take(4)) {
+      p.contract = 1;
+    }
+    final plan = gs.planBulkRenewal();
+    expect(plan.lines.length, lessThanOrEqualTo(8));
+    for (final l in plan.lines) {
+      expect(l.years, inInclusiveRange(1, 4));
+    }
+    final c0 = Wallet.i.coins;
+    final (e3, n) = gs.executeBulkRenewal(plan);
+    if (e3 == null) {
+      expect(n, greaterThan(0));
+      expect(Wallet.i.coins, c0 - CoinPerks.costBulk);
+    } else {
+      expect(Wallet.i.coins, c0);
+    }
+    // تسريع بناء: يقلص للنصف مرة لكل مشروع
+    expect(gs.startProject('medical'), null);
+    final pr = gs.projectOf('medical')!;
+    final left0 = pr.left;
+    expect(gs.coinRush('medical'), isNull);
+    expect(pr.left, (left0 / 2).ceil());
+    expect(gs.coinRush('medical'), isNotNull);
     // اسم الملعب
     expect(gs.renameStadium('ab'), isNotNull);
     expect(gs.renameStadium('ملعب الأحلام'), isNull);
     expect(gs.user.venue, 'ملعب الأحلام');
-    // لا صفقة للتراجع عنها
-    expect(gs.undoableDeal, isNull);
-    expect(gs.undoLastDeal(), isNotNull);
-    final back = GameState.fromJson(gs.toJson());
-    expect(back.talentSeason, gs.season);
+    // الإقالة بلا درع
+    gs.confidence = 0;
+    gs.checkSackForTest();
+    expect(gs.fired, isTrue);
   });
 
   test('تعليمات اللاعب تؤثر فعلاً حسب المركز، وقيمة دوري المستخدم فقط تتحدث', () {

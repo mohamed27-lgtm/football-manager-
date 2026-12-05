@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'countries.dart' show kAllCountries;
 import 'flags.dart' show kDomesticCupId;
+import 'attributes.dart';
+import 'tactical_fit.dart';
 import 'continental.dart';
 import 'economy_tier.dart';
 import 'cups.dart';
@@ -388,9 +390,12 @@ class GameState extends ChangeNotifier {
     }
   }
   /// حالة مزايا الكوينز (انظر coin_perks.dart)
-  int sackShield = 0, fullHealSeason = -1, talentSeason = -1;
+  int scoutNetSeason = -1; // موسم تفعيل شبكة الكشافة العالمية
+  final Map<int, int> rehabMark = {}; // لاعب ← رقم إصابته التي خضع لتأهيل مكثف فيها
+  final Set<String> coinRushed = {}; // مشاريع سُرّعت بالكوينز (نوع+مستوى)
+  final Set<int> medPaid = {}; // لاعبون دُفع فحصهم الطبي المسبق
   Map<String, dynamic>? lastDeal;
-  int windowExtUntil = -1, windowExtSeason = -1, priorityUntil = -1, prioritySeason = -1, healSeason = -1, legendSeason = -1;
+  int windowExtUntil = -1, windowExtSeason = -1, priorityUntil = -1, prioritySeason = -1;
 
   /// كوينز اللعبة: رصيد مشترك بين الألعاب (انظر Wallet)
   int get coins => Wallet.i.coins;
@@ -756,9 +761,16 @@ class GameState extends ChangeNotifier {
     season = j['season'] as int;
     week = j['week'] as int;
     objective = j['objective'] as int;
-    sackShield = (j['shd'] as int?) ?? 0;
-    fullHealSeason = (j['fhs'] as int?) ?? -1;
-    talentSeason = (j['tls'] as int?) ?? -1;
+    scoutNetSeason = (j['snt'] as int?) ?? -1;
+    rehabMark
+      ..clear()
+      ..addAll({for (final e in ((j['rhb'] as Map?) ?? const {}).entries) int.parse(e.key as String): e.value as int});
+    coinRushed
+      ..clear()
+      ..addAll(((j['crs'] as List?) ?? const []).cast<String>());
+    medPaid
+      ..clear()
+      ..addAll(((j['mdp'] as List?) ?? const []).cast<int>());
     lastDeal = j['ldl'] == null ? null : Map<String, dynamic>.from(j['ldl'] as Map);
     windowExtUntil = (j['wxu'] as int?) ?? -1;
     windowExtSeason = (j['wxs'] as int?) ?? -1;
@@ -773,8 +785,6 @@ class GameState extends ChangeNotifier {
       clubAngerMap[e.key.toString()] = (e.value as num).toInt();
     }
     prioritySeason = (j['prs'] as int?) ?? -1;
-    healSeason = (j['hls'] as int?) ?? -1;
-    legendSeason = (j['lgs'] as int?) ?? -1;
     youthApps0.clear();
     ((j['ya0'] as Map<String, dynamic>?) ?? {}).forEach((k, v) => youthApps0[int.parse(k)] = v as int);
     leagueName = (j['league'] as String?) ?? leagueName;
@@ -1084,9 +1094,10 @@ class GameState extends ChangeNotifier {
         'season': season,
         'week': week,
         'objective': objective,
-        'shd': sackShield,
-        'fhs': fullHealSeason,
-        'tls': talentSeason,
+        'snt': scoutNetSeason,
+        'rhb': {for (final e in rehabMark.entries) '${e.key}': e.value},
+        'crs': coinRushed.toList(),
+        'mdp': medPaid.toList(),
         'ldl': lastDeal,
         'wxu': windowExtUntil,
         'wxs': windowExtSeason,
@@ -1095,8 +1106,6 @@ class GameState extends ChangeNotifier {
         'cng': clubAngerMap,
         'ins': instalments,
         'prs': prioritySeason,
-        'hls': healSeason,
-        'lgs': legendSeason,
         'ya0': {for (final e in youthApps0.entries) '${e.key}': e.value},
         'league': leagueName,
         'fin': fin.toJson(),
@@ -1766,6 +1775,7 @@ class GameState extends ChangeNotifier {
     this._projectsTick();
     this._campaignsTick();
     _sponsorWeekly();
+    _scoutNetWeekly();
     this._renewalTick(position);
     this._intlTick();
     this._awardsTick();
@@ -2086,7 +2096,7 @@ class GameState extends ChangeNotifier {
       }
     }
     // الفحص الطبي أصعب مع التقدم في العمر ومع إصابة قائمة
-    final medFail = 0.03 + max(0, p.age - 28) * 0.012 + (p.injuredWeeks > 0 ? 0.04 : 0);
+    final medFail = medicalFailChance(p);
     if (rng.nextDouble() < medFail) {
       market.remove(p);
       news.insert(0, '🩺 فشل ${p.name} في الفحص الطبي وانسحبت الصفقة');
@@ -3494,6 +3504,15 @@ class GameState extends ChangeNotifier {
     }
     _setObjective();
   }
+
+  /// عند نزول ثقة الإدارة إلى الصفر يُقال المدرب
+  void _checkSack() {
+    if (confidence > 0) return;
+    fired = true;
+  }
+
+  /// للاختبار فقط
+  void checkSackForTest() => _checkSack();
 
   // ───────── البطولات (كأس محلي + بطولة قارية) ─────────
   /// المتأهلون قارياً من ترتيب الدوري: مراكز الأبطال ثم مقاعد الأوروبي/الثانية، وبطل الكأس المحلي يأخذ مقعده

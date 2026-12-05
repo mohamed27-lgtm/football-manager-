@@ -172,6 +172,25 @@ void showNegotiation(BuildContext context, GameState gs, Player p) {
             ]),
             const SizedBox(height: 10),
             Panel(color: kCard2, child: Text(msg, style: const TextStyle(height: 1.5))),
+            if (!done && stage == 1)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () {
+                      final (err, rep) = gs.medicalCheck(p);
+                      if (err != null || rep == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? '')));
+                        return;
+                      }
+                      set(() => msg = '$msg\n🩺 فحص مسبق: احتمال الفشل ${(rep.failChance * 100).round()}% — ${rep.verdict}${rep.notes.isEmpty ? '' : '\n• ${rep.notes.join('\n• ')}'}');
+                    },
+                    icon: const Icon(Icons.monetization_on, color: kGold, size: 16),
+                    label: Text(gs.medPaid.contains(p.id) ? 'إعادة عرض الفحص الطبي' : 'فحص طبي مسبق (${CoinPerks.costMedical} كوينز)'),
+                  ),
+                ),
+              ),
             stageBody,
             const SizedBox(height: 12),
             if (done && !msg.contains('✅'))

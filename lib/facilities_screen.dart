@@ -376,6 +376,8 @@ class ProjectScreen extends StatelessWidget {
                       ),
                     ),
                   ]),
+                  const SizedBox(height: 8),
+                  blueBtn(gs.buildRushed(p) ? 'مقاولون الكوينز ✓' : 'مقاولون إضافيون (المدة للنصف) • ${CoinPerks.costBuild} كوينز', () => snack(context, gs.coinRush(kind) ?? 'تقلّصت المدة إلى النصف 👷')),
                 ]),
               ),
               CardBox(
