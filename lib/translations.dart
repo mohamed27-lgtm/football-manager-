@@ -3524,13 +3524,11 @@ const Map<String, List<String>> kTr = {
   'ألغِ العرض للبيع': ['Remove from sale list', 'Retirer de la vente', 'Quitar de la venta'],
   'لا يوجد': ['None', 'Aucun', 'Ninguno'],
   'متجر العناصر': ['Item store', 'Boutique d\'objets', 'Tienda de objetos'],
-  'اسم الملعب': ['Stadium name', 'Nom du stade', 'Nombre del estadio'],
   'غيّر الاسم': ['Change name', 'Changer le nom', 'Cambiar nombre'],
   'تأكيد ({} كوينز)': ['Confirm ({} coins)', 'Confirmer ({} pièces)', 'Confirmar ({} monedas)'],
   'تم تغيير اسم الملعب': ['Stadium renamed', 'Stade renommé', 'Estadio renombrado'],
   'اختر اسماً مخصصاً لملعبك يظهر في صفحة الملعب.': ['Pick a custom name for your stadium, shown on the stadium page.', 'Choisissez un nom pour votre stade, affiché sur sa page.', 'Elige un nombre para tu estadio, visible en su página.'],
   'الحالي: {}': ['Current: {}', 'Actuel : {}', 'Actual: {}'],
-  'إعادة التفاوض': ['Renegotiate', 'Renégocier', 'Renegociar'],
   'عند فشل تفاوض يمكنك إعادة المحاولة مرة واحدة من نافذة التفاوض نفسها.': ['When a negotiation fails you can retry once from the negotiation window itself.', 'Si une négociation échoue, vous pouvez réessayer une fois depuis la fenêtre de négociation.', 'Si una negociación falla, puedes reintentarlo una vez desde la propia ventana de negociación.'],
   'تُشترى من نافذة التفاوض': ['Bought from the negotiation window', 'Achetée depuis la fenêtre de négociation', 'Se compra en la ventana de negociación'],
 };

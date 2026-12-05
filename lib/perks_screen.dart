@@ -22,7 +22,7 @@ class _PerksScreenState extends State<PerksScreen> {
   static const _cats = ['الكل', 'الانتقالات', 'الفريق', 'المنشآت', 'النادي'];
 
   void _rename() {
-    final c = TextEditingController(text: gs.user.venue);
+    final c = TextEditingController(text: gs.user.venue ?? '');
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -261,7 +261,7 @@ class _PerksScreenState extends State<PerksScreen> {
               FilledButton(onPressed: gs.scoutNetActive ? null : () => _res(gs.scoutNetwork(), ok: 'فُعّلت الشبكة لهذا الموسم'), child: Text(gs.scoutNetActive ? 'مفعّلة هذا الموسم ✓' : 'فعّل')))),
           (cat: 1, w: _card(_icon(Icons.timer_outlined, const Color(0xFF8A94A6)), 'تمديد نافذة الانتقالات', 'جولتان إضافيتان بعد إغلاقها، مرة في الموسم.', CoinPerks.costWindow, FilledButton(onPressed: () => _res(gs.extendWindow(), ok: 'مُدّدت النافذة'), child: Text('مدّد')))),
           (cat: 4, w: _card(_icon(Icons.workspace_premium_outlined, const Color(0xFF8A94A6)), 'أولوية التفاوض', 'لا يتدخل منافس في صفقاتك لأربع جولات.', CoinPerks.costPriority, FilledButton(onPressed: () => _res(gs.buyPriority(), ok: 'الأولوية مفعّلة'), child: Text('فعّل')), state: gs.priorityActive ? 'مفعّلة الآن' : null)),
-          (cat: 4, w: _card(_icon(Icons.stadium_rounded, const Color(0xFFF5A524), Icons.edit_rounded), 'تسمية الملعب', 'اختر اسماً مخصصاً لملعبك يظهر في صفحة الملعب.', CoinPerks.costStadiumName, FilledButton(onPressed: _rename, child: Text('غيّر الاسم')), state: gs.user.venue.isEmpty ? null : 'الحالي: ${gs.user.venue}')),
+          (cat: 4, w: _card(_icon(Icons.stadium_rounded, const Color(0xFFF5A524), Icons.edit_rounded), 'تسمية الملعب', 'اختر اسماً مخصصاً لملعبك يظهر في صفحة الملعب.', CoinPerks.costStadiumName, FilledButton(onPressed: _rename, child: Text('غيّر الاسم')), state: (gs.user.venue ?? '').isEmpty ? null : 'الحالي: ${gs.user.venue}')),
           (cat: 4, w: _card(_icon(Icons.replay_rounded, const Color(0xFFE5533D), Icons.handshake_rounded), 'إعادة التفاوض', 'عند فشل تفاوض يمكنك إعادة المحاولة مرة واحدة من نافذة التفاوض نفسها.', CoinPerks.costRetry, const SizedBox.shrink(), state: 'تُشترى من نافذة التفاوض')),
           ])
             if (cat == 0 || cat == it.cat) it.w,
