@@ -4,6 +4,7 @@ import 'i18n.dart';
 import 'game_state.dart';
 import 'models.dart';
 import 'widgets.dart';
+import 'tactics_insight.dart';
 
 class TacticsControls extends StatelessWidget {
   final GameState gs;
@@ -565,6 +566,7 @@ class TacticsTab extends StatelessWidget {
         ]),
       ),
       Panel(child: TacticsControls(gs: gs)),
+      TacticsInsight(gs: gs),
       PlansPanel(gs: gs),
     ]);
   }

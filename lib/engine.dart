@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'models.dart';
 import 'rivalries.dart';
+import 'tactical_fit.dart';
 
 class MatchEvent {
   final int minute;
@@ -118,7 +119,11 @@ class Side {
 
   (double, double, double) get _roleFx => team.roleEffect(slots.map((s) => s.p));
 
+  /// ملاءمة التكتيك للاعبين (للمستخدم فقط): من -2.5% إلى +2%
+  double get _fitFx => isUser ? TacticFit.factor(team, [for (final s in slots) s.p]) : 1.0;
+
   double get attackPower =>
+      _fitFx *
       team.familiarityFactor *
       (1 + _roleFx.$1) *
       (0.55 * lineAvg(Pos.att) + 0.45 * lineAvg(Pos.mid)) *
@@ -128,6 +133,7 @@ class Side {
       _man;
 
   double get defensePower =>
+      _fitFx *
       team.familiarityFactor *
       (1 + _roleFx.$3) *
       (0.6 * lineAvg(Pos.def) + 0.25 * lineAvg(Pos.mid) + 0.15 * lineAvg(Pos.gk)) *
@@ -137,6 +143,7 @@ class Side {
       _man;
 
   double get midPower =>
+      _fitFx *
       team.familiarityFactor *
       (1 + _roleFx.$2) *
       lineAvg(Pos.mid) *
