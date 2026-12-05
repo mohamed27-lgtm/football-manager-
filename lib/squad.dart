@@ -6,6 +6,7 @@ import 'flags.dart';
 import 'game_state.dart';
 import 'models.dart';
 import 'negotiation.dart';
+import 'player_card_extras.dart';
 import 'transfers.dart';
 import 'widgets.dart';
 import 'loan_plan.dart';
@@ -574,6 +575,8 @@ class _PlayerCardState extends State<_PlayerCard> {
     final (wr, wn, pr, pn) = _ranks(gs, p);
     final body = <Widget>[
       if (tab == 0) ...[
+        if (!market && gs.user.squad.contains(p)) ReadinessCard(gs: gs, p: p),
+        FitMap(gs: gs, p: p),
         _section('فنية'),
         _bars(p.pos == Pos.gk ? [('الحراسة', p.gk)] : [('الهجوم', p.atk), ('التمرير', p.pas), ('الدفاع', p.def)]),
         _section('بدنية'),
@@ -645,6 +648,7 @@ class _PlayerCardState extends State<_PlayerCard> {
               vc: switch (gs.joinOutlook(p)) { 0 => const Color(0xFF1FA58A), 1 => const Color(0xFFF5A524), _ => const Color(0xFFE5533D) },
             ),
         ])),
+        if (!market && gs.user.squad.contains(p) && !p.onLoan) ContractExtras(gs: gs, p: p, onChanged: () => setState(() {})),
         if (p.onLoan) _card(Text(p.optionFee != null ? (p.obligation ? 'معار بإلزامية شراء: ${money(p.optionFee!)}' : 'معار بخيار شراء: ${money(p.optionFee!)}') : 'لاعب معار — يعود إلى ناديه نهاية الموسم.', style: const TextStyle(color: kMuted)), pad: const EdgeInsets.all(14)),
         if (!market)
           _card(Column(children: [
