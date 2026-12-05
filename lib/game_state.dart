@@ -8,6 +8,7 @@ import 'flags.dart' show kDomesticCupId;
 import 'continental.dart';
 import 'economy_tier.dart';
 import 'cups.dart';
+import 'latin_format.dart';
 import 'data.dart';
 import 'engine.dart';
 import 'finance.dart';
@@ -521,6 +522,7 @@ class GameState extends ChangeNotifier {
 
   /// نقاط تصنيف الأندية: تراكمية من الصفر، تزيد فقط بنتائج مباريات حقيقية (فوز 3، تعادل 1) × وزن البطولة
   final Map<String, double> clubPts = {};
+  final List<String> ligLog = []; // سجل التصفيات النهائية (الدوريات اللاتينية)
   /// ترتيب الأندية العالمي في بداية الموسم (لسهم الصعود والهبوط)
   final Map<String, int> clubRkBase = {};
   void _award(String h, String a, int hg, int ag, double w) {
@@ -728,6 +730,7 @@ class GameState extends ChangeNotifier {
     }
     user = teams.firstWhere((x) => x.id == userId);
     _wireFin();
+    coefBook.reset();
     _buildFixtures();
     _setupCups(null);
     _setupWorldCups();
@@ -980,6 +983,10 @@ class GameState extends ChangeNotifier {
         nat.history.add(NatTour.fromJson(h as Map<String, dynamic>));
       }
     }
+    coefBook.load(j['coef'] as Map<String, dynamic>?);
+    ligLog
+      ..clear()
+      ..addAll(((j['lig'] as List?) ?? const []).cast<String>());
     for (final e in ((j['cp'] as Map?) ?? const {}).entries) {
       clubPts[e.key as String] = (e.value as num).toDouble();
     }
@@ -1158,6 +1165,8 @@ class GameState extends ChangeNotifier {
         'cups': {'dom': domestic!.toJson(), 'con': continental!.toJson(), 'eur': europa?.toJson(), 'uecl': conference?.toJson(), 'sup': superCup?.toJson(), 'esup': euroSuper?.toJson(), 'cwc': cwc?.toJson(), 'ic': ic?.toJson()},
         'nat': {'pts': nat.pts, 'start': nat.start, 'cur': nat.cur, 'past': nat.past, 'log': nat.log, 'qp': nat.qp, 'qgd': nat.qgd, 'qg': nat.qg, 'qs': nat.qSeason, 'qr': nat.qRound, 'wd': nat.winDone.toList(), 'pub': nat.pub, 'prk': nat.prevRk, 'pd': nat.pubDate, 'pr': nat.pendRel, 'hist': [for (final t in nat.history) t.toJson()]},
         'cp': clubPts,
+        'lig': ligLog,
+        'coef': coefBook.toJson(),
         'crk': clubRkBase,
         'cc': contChamps,
         'ch': cupHist,
@@ -3134,14 +3143,44 @@ class GameState extends ChangeNotifier {
     if (fanHist.length > 12) fanHist.removeAt(0);
     final pos = position;
     final finalTable = table;
+    // معامل الدول يُحدَّث بنتائج هذا الموسم القارية، ثم تُعاد مقاعد الموسم القادم (دولتا الأداء الأوروبي تكسبان مقعداً)
+    final slotsBefore = realWorld && div == 1 ? [userSlots, userSlotsEl, userSlotsCo] : null;
+    coefBook.closeSeason();
+    if (slotsBefore != null && country.isNotEmpty) {
+      userSlots = max(1, continentalSlots(country));
+      userSlotsEl = europaSlots(country);
+      userSlotsCo = conferenceSlots(country);
+      if (userSlots != slotsBefore[0] || userSlotsEl != slotsBefore[1] || userSlotsCo != slotsBefore[2]) {
+        news.insert(0, '🌍 معامل الاتحاد القاري تغيّر: مقاعد دولتك الآن $userSlots في ${confedOf(country).cl}');
+      }
+    }
     _managerSeasonXp(pos, finalTable.length);
-    final champT = finalTable.first;
+    // الدوريات اللاتينية: البطل يُحسم بتصفيات نهائية بعد الموسم العادي
+    final spec = realWorld && div == 1 ? kPlayoffSpecs[country] : null;
+    Team? ligT;
+    String ligNote = '';
+    if (spec != null && finalTable.length >= 10) {
+      final r = runPlayoff([for (var i = 0; i < finalTable.length; i++) i], spec, (i) => finalTable[i].strength, (i) => finalTable[i].name, rng);
+      ligT = finalTable[r.champion];
+      ligNote = '${ligT.name} (${finalTable[r.runnerUp].name})';
+      final myIdx = finalTable.indexOf(user);
+      if (myIdx >= 0 && myIdx < 10) {
+        news.insert(0, r.field.contains(myIdx) ? '⚔️ ${spec.name}: تأهلت إلى الأدوار الإقصائية — البطل ${ligT.name}' : '⚔️ ${spec.name}: ودّعت في الملحق — البطل ${ligT.name}');
+      } else {
+        news.insert(0, '🏆 بطل ${spec.name}: ${ligT.name}');
+      }
+      for (final l in r.log) {
+        ligLog.add(l);
+      }
+      if (ligLog.length > 40) ligLog.removeRange(0, ligLog.length - 40);
+    }
+    final champT = ligT ?? finalTable.first;
     final runnerT = finalTable.length > 1 ? finalTable[1] : finalTable.first;
     final cupWinner = domestic?.champion;
     final cupT = cupWinner == null ? null : team(cupWinner);
     final qualT = realWorld ? _qualifiers(finalTable, cupT) : finalTable.take(3).toList();
     final aw = _seasonAwards(pos);
-    _recordSeason(pos, aw);
+    _recordSeason(pos, aw, champ: ligT, ligNote: ligNote);
     _worldSeasonEnd();
     this._worldLeaguesSeasonEnd();
     _ffpReview();
@@ -3600,16 +3639,18 @@ class GameState extends ChangeNotifier {
       return c;
     }
 
-    // 16 فريقاً في 4 مجموعات ثم الإقصاء (أفريقيا/آسيا/أمريكا أو اللعبة الخيالية)
-    Cup groupCup(String key, String name, List<int> uq, int lo, int rounds, List<double> fr) {
-      final ids = fill(uq, lo, 16);
+    const grp7 = [0.10, 0.19, 0.28, 0.37, 0.46, 0.55, 0.66, 0.76, 0.86, 0.96]; // 6 جولات + دور الـ16 + ربع + نصف + نهائي
+    // مجموعات من 4 فرق (16 أو 24 أو 32 مشاركاً حسب الاتحاد) ثم الإقصاء: أول وثاني كل مجموعة
+    Cup groupCup(String key, String name, List<int> uq, int lo, int rounds, List<double> fr, {int n = 16}) {
+      final ids = fill(uq, lo, n);
+      final ng = n ~/ 4;
       final sorted = [...ids]..sort((a, b) => team(b).strength.compareTo(team(a).strength));
-      final pots = [for (var k = 0; k < 4; k++) (sorted.sublist(k * 4, k * 4 + 4)..shuffle(rng))];
-      final c = Cup(key: key, name: name, continental: true, schedule: schedFrac(fr), size: 16, alive: ids)
+      final pots = [for (var k = 0; k < 4; k++) (sorted.sublist(k * ng, k * ng + ng)..shuffle(rng))];
+      final c = Cup(key: key, name: name, continental: true, schedule: schedFrac(n > 16 ? grp7 : fr), size: n, alive: ids)
         ..kind = 1
         ..lpRounds = rounds
         ..groups = [
-          for (var gI = 0; gI < 4; gI++) [for (final pot in pots) pot[gI]]
+          for (var gI = 0; gI < ng; gI++) [for (final pot in pots) pot[gI]]
         ];
       _draw(c);
       return c;
@@ -3626,9 +3667,9 @@ class GameState extends ChangeNotifier {
       conference = swissCup('uecl', 'دوري المؤتمر الأوروبي', qC, 1200, 6, swiss6);
     } else if (realWorld) {
       final cf = confedOf(country);
-      continental = groupCup('con', cf.cl, qU, 1000, 6, grp6);
+      continental = groupCup('con', cf.cl, qU, 1000, 6, grp6, n: cf.sizeOf(0));
       europa = null;
-      conference = groupCup('uecl', cf.second, qC, 1200, 6, grp6);
+      conference = groupCup('uecl', cf.second, qC, 1200, 6, grp6, n: cf.sizeOf(1));
     } else {
       continental = groupCup('con', 'دوري أبطال أوروبا', qU, 1000, 3, grp3);
       europa = null;
@@ -3693,8 +3734,49 @@ class GameState extends ChangeNotifier {
     _setTie(t, m.home.goals, m.away.goals, pens: pens, w: w);
   }
 
+  /// دولة النادي لحساب معامل الدول: دوري المستخدم/العالم، وإلا أغلب جنسيات دوري لاعبيه المستوردة
+  String? _coefCountry(Team t) {
+    final k = countryOfTeam(t);
+    if (k != null) return k;
+    final cnt = <String, int>{};
+    for (final p in t.squad) {
+      final c = p.ctry;
+      if (c != null && c.isNotEmpty) cnt[c] = (cnt[c] ?? 0) + 1;
+    }
+    String? best;
+    cnt.forEach((c, n) {
+      if (best == null || n > cnt[best]!) best = c;
+    });
+    return best;
+  }
+
+  /// نقاط معامل الدول من مباريات جولة قارية: فوز 2، تعادل 1 (وفي الإقصاء الفائز بركلات الترجيح 1.5)
+  void _coefTies(Cup c) {
+    for (final t in c.ties) {
+      if (!t.played) continue;
+      final h = team(t.home), a = team(t.away);
+      double ph, pa;
+      if (t.hg! > t.ag!) {
+        ph = 2;
+        pa = 0;
+      } else if (t.hg! < t.ag!) {
+        ph = 0;
+        pa = 2;
+      } else if (c.inGroups || t.ph == null) {
+        ph = pa = 1;
+      } else {
+        ph = t.ph! > t.pa! ? 1.5 : 0.5;
+        pa = 2 - ph;
+      }
+      final ch = _coefCountry(h), ca = _coefCountry(a);
+      if (ch != null) coefBook.add(ch, h.name, ph);
+      if (ca != null) coefBook.add(ca, a.name, pa);
+    }
+  }
+
   void _closeRoundIfDone(Cup c) {
     if (c.ties.any((t) => !t.played)) return;
+    if (c.continental) _coefTies(c);
     if (c.inGroups) {
       c.gdone.addAll(c.ties);
       for (final t in c.ties) {
@@ -4244,7 +4326,7 @@ class GameState extends ChangeNotifier {
     return c.continental ? 'لم يتأهل' : 'لم يلعب';
   }
 
-  void _recordSeason(int pos, List<String> awards) {
+  void _recordSeason(int pos, List<String> awards, {Team? champ, String ligNote = ''}) {
     final top = [...user.squad]..sort((a, b) => b.goals.compareTo(a.goals));
     history.add({
       's': season,
@@ -4261,12 +4343,18 @@ class GameState extends ChangeNotifier {
       'uecl': conference == null ? '-' : _cupResult(conference!),
       'scorer': top.isEmpty || top.first.goals == 0 ? '-' : '${top.first.name} (${top.first.goals})',
       'awards': awards,
+      if (ligNote.isNotEmpty) 'lig': ligNote,
     });
-    clubTitle(table.first.name, leagueName);
-    for (final pl in table.first.squad) {
+    final cT = champ ?? table.first;
+    clubTitle(cT.name, leagueName);
+    for (final pl in cT.squad) {
       pl.awards.add({'s': season, 'c': leagueName, 'k': 'league'});
     }
-    if (pos == 1) {
+    if (champ != null && pos == 1 && champ != user) {
+      honours.add('🏅 صدارة الموسم العادي — الموسم $season');
+      news.insert(0, '🏅 تصدّرت الموسم العادي لكن اللقب ذهب إلى ${champ.name} في التصفيات');
+    }
+    if (champ == null ? pos == 1 : champ == user) {
       honours.add('🏆 الدوري — الموسم $season');
       this._snapCeleb('الدوري');
       celebration = 'الدوري';

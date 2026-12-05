@@ -201,16 +201,20 @@ const kContinentalOrder = <String>[
 class Confed {
   final String id, cl, second;
   final List<String> order;
-  const Confed(this.id, this.cl, this.second, this.order);
+  final int nCl, nSecond; // عدد المشاركين الحقيقي في البطولة الأولى والثانية
+  const Confed(this.id, this.cl, this.second, this.order, {this.nCl = 16, this.nSecond = 16});
   bool get swiss => id == 'uefa';
+  /// عدد المشاركين: 0 الأولى، 1/2 الثانية والثالثة (أوروبا: 36 لكل بطولة)
+  int sizeOf(int tier) => swiss ? 36 : (tier == 0 ? nCl : nSecond);
 }
 
 const kConfeds = <Confed>[
   Confed('caf', 'دوري أبطال أفريقيا', 'كأس الكونفدرالية الأفريقية',
       ['المغرب', 'مصر', 'الجزائر', 'تونس', 'جنوب أفريقيا', 'نيجيريا', 'السنغال', 'غانا', 'الكاميرون', 'ساحل العاج', 'ليبيا', 'السودان', 'مالي', 'الكونغو الديمقراطية', 'أنغولا', 'تنزانيا', 'زامبيا', 'كينيا', 'أوغندا']),
-  Confed('afc', 'دوري أبطال آسيا للنخبة', 'دوري أبطال آسيا 2', ['السعودية', 'اليابان', 'كوريا الجنوبية', 'الإمارات', 'قطر', 'الصين']),
-  Confed('conmebol', 'كوبا ليبرتادوريس', 'كوبا سودأمريكانا', ['البرازيل', 'الأرجنتين']),
-  Confed('concacaf', 'دوري أبطال كونكاكاف', 'كأس كونكاكاف', ['المكسيك', 'أمريكا']),
+  Confed('afc', 'دوري أبطال آسيا للنخبة', 'دوري أبطال آسيا 2', ['السعودية', 'اليابان', 'كوريا الجنوبية', 'الإمارات', 'قطر', 'الصين'], nCl: 24),
+  Confed('conmebol', 'كوبا ليبرتادوريس', 'كوبا سودأمريكانا',
+      ['البرازيل', 'الأرجنتين', 'كولومبيا', 'أوروغواي', 'تشيلي', 'باراغواي', 'الإكوادور', 'بيرو', 'فنزويلا', 'بوليفيا'], nCl: 32, nSecond: 32),
+  Confed('concacaf', 'دوري أبطال كونكاكاف', 'كأس كونكاكاف', ['المكسيك', 'أمريكا', 'كوستاريكا', 'بنما', 'هندوراس', 'جامايكا']),
 ];
 
 const kUefa = Confed('uefa', 'دوري أبطال أوروبا', 'الدوري الأوروبي', kContinentalOrder);
@@ -224,19 +228,115 @@ Confed confedOf(String country) {
 
 bool isCaf(String country) => confedOf(country).id == 'caf';
 
-/// مقاعد الدولة (أبطال، أوروبي/ثاني، مؤتمر/ثالث) حسب مراكز الدوري — توزيع موسم 2025/26
+/// معامل الدول (مجموع آخر 5 مواسم) يتحدّث كل موسم من نتائج الأندية في البطولات القارية.
+/// القيم الابتدائية تقديرية قريبة من تصنيف الاتحاد الأوروبي.
+const _kBaseCoef = <String, double>{
+  'إنجلترا': 98, 'إسبانيا': 90, 'إيطاليا': 88, 'ألمانيا': 80, 'فرنسا': 66, 'البرتغال': 62, 'هولندا': 58, 'بلجيكا': 46,
+  'تركيا': 38, 'إسكتلندا': 36, 'اليونان': 34, 'النمسا': 33, 'سويسرا': 32, 'الدنمارك': 31, 'النرويج': 28, 'بولندا': 27,
+  'التشيك': 26, 'أوكرانيا': 25, 'روسيا': 24, 'صربيا': 23, 'كرواتيا': 22, 'السويد': 21,
+};
+
+class CoefBook {
+  final Map<String, List<double>> hist = {};
+  final Map<String, double> cur = {};
+  final Map<String, Set<String>> curClubs = {};
+  final Map<String, double> last = {};
+
+  double _base(String c) {
+    final b = _kBaseCoef[c];
+    if (b != null) return b;
+    final i = confedOf(c).order.indexOf(c);
+    return max(8.0, 60.0 - 3 * (i < 0 ? 20 : i));
+  }
+
+  List<double> _h(String c) => hist.putIfAbsent(c, () => List<double>.filled(5, _base(c) / 5));
+
+  double total(String c) => _h(c).fold(0.0, (a, b) => a + b);
+
+  /// نقاط مباراة لنادٍ من دولة (فوز 2، تعادل 1)
+  void add(String country, String club, double pts) {
+    cur[country] = (cur[country] ?? 0) + pts;
+    (curClubs[country] ??= <String>{}).add(club);
+  }
+
+  /// ترتيب دول الاتحاد حسب المعامل
+  List<String> ranking(Confed cf) {
+    final o = [...cf.order];
+    final idx = {for (var i = 0; i < o.length; i++) o[i]: i};
+    o.sort((a, b) {
+      final k = total(b).compareTo(total(a));
+      return k != 0 ? k : idx[a]!.compareTo(idx[b]!);
+    });
+    return o;
+  }
+
+  int rankOf(String country) => ranking(confedOf(country)).indexOf(country);
+
+  /// دولتا «الأداء الأوروبي»: أفضل متوسط نقاط للنادي الموسم الماضي (تأخذان مقعد أبطال إضافياً)
+  Set<String> get eps {
+    final c = kContinentalOrder.where(last.containsKey).toList()..sort((a, b) => last[b]!.compareTo(last[a]!));
+    return c.take(2).toSet();
+  }
+
+  /// إغلاق الموسم: متوسط نقاط الأندية لكل دولة يدخل النافذة (آخر 5 مواسم)
+  void closeSeason() {
+    for (final c in {...cur.keys, ...hist.keys}) {
+      final n = curClubs[c]?.length ?? 0;
+      final h = _h(c);
+      final v = n > 0 ? cur[c]! / n * 1.7 : h.reduce((a, b) => a + b) / h.length;
+      h.add(v);
+      while (h.length > 5) {
+        h.removeAt(0);
+      }
+      if (n > 0) last[c] = v;
+    }
+    cur.clear();
+    curClubs.clear();
+  }
+
+  void reset() {
+    hist.clear();
+    cur.clear();
+    curClubs.clear();
+    last.clear();
+  }
+
+  Map<String, dynamic> toJson() => {
+        'h': hist,
+        'c': cur,
+        'cc': {for (final e in curClubs.entries) e.key: e.value.toList()},
+        'l': last,
+      };
+
+  void load(Map<String, dynamic>? j) {
+    reset();
+    if (j == null) return;
+    (j['h'] as Map?)?.forEach((k, v) => hist[k as String] = (v as List).map((e) => (e as num).toDouble()).toList());
+    (j['c'] as Map?)?.forEach((k, v) => cur[k as String] = (v as num).toDouble());
+    (j['cc'] as Map?)?.forEach((k, v) => curClubs[k as String] = (v as List).cast<String>().toSet());
+    (j['l'] as Map?)?.forEach((k, v) => last[k as String] = (v as num).toDouble());
+  }
+}
+
+final CoefBook coefBook = CoefBook();
+
+/// مقاعد الدولة (أبطال، أوروبي/ثاني، مؤتمر/ثالث) — ديناميكية حسب ترتيب معامل الدولة في اتحادها.
+/// أوروبا: مقاعد أعلى 4 دول 4، الخامسة 3، السادسة والسابعة 2، والبقية 1؛ ودولتا الأداء الأوروبي تأخذان مقعداً إضافياً.
 /// بطل الكأس المحلي يأخذ مقعد الدوري الأوروبي إن لم يكن مؤهلاً للأبطال.
 (int, int, int) slotsFor(String country) {
   final cf = confedOf(country);
-  final i = cf.order.indexOf(country);
+  final i = coefBook.rankOf(country);
   if (cf.id == 'uefa') {
     if (i < 0) return (1, 0, 0);
-    if (i < 4) return (4, 1, 1);
-    if (i == 4) return (3, 1, 1);
-    if (i < 7) return (2, 1, 1);
-    return (1, 1, 1);
+    final bonus = coefBook.eps.contains(country) ? 1 : 0;
+    if (i < 4) return (4 + bonus, 1, 1);
+    if (i == 4) return (3 + bonus, 1, 1);
+    if (i < 7) return (2 + bonus, 1, 1);
+    return (1 + bonus, 1, 1);
   }
-  // غير أوروبا: أبطال + كأس ثانية (بلا ثلاثية)
+  if (cf.id == 'conmebol') return i < 2 ? (6, 6, 0) : (i < 6 ? (4, 4, 0) : (2, 2, 0));
+  if (cf.id == 'afc') return i < 3 ? (3, 2, 0) : (2, 1, 0);
+  // أفريقيا/كونكاكاف: أول دولتين مقعدان في كل بطولة والبقية مقعد
   return i < 2 ? (2, 2, 0) : (1, 1, 0);
 }
 

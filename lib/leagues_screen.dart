@@ -69,8 +69,7 @@ class _LeaguesScreenState extends State<LeaguesScreen> {
     final userSlots = d.div == 1 ? continentalSlots(d.country) : 0;
     final userEl = d.div == 1 ? europaSlots(d.country) : 0;
     final userCo = d.div == 1 ? conferenceSlots(d.country) : 0;
-    final big = cf.swiss ? 36 : 16;
-    final tops = <String, LeagueData>{};
+        final tops = <String, LeagueData>{};
     for (final x in (leagues ?? const <LeagueData>[])) {
       if (x.div == 1 && x.country != d.country && x.teams.length >= 8 && confedOf(x.country).id == cf.id) tops[x.country] = x;
     }
@@ -84,7 +83,7 @@ class _LeaguesScreenState extends State<LeaguesScreen> {
     }
 
     // مجموعات الأندية: 0 أبطال، 1 أوروبي/ثانية، 2 مؤتمر — لكل دولة نطاق مراكز مختلف فلا تتكرر الأندية
-    final need = [big - userSlots, cf.swiss ? big - userEl : 0, cf.swiss ? big - userCo : big - userCo];
+    final need = [cf.sizeOf(0) - userSlots, cf.swiss ? cf.sizeOf(1) - userEl : 0, cf.sizeOf(1) - userCo];
     final out = [<Team>[], <Team>[], <Team>[]];
     final used = <String>{};
     final cursor = <String, int>{};

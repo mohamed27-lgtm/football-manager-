@@ -11,13 +11,12 @@ import 'models.dart';
   final userSlots = continentalSlots(country);
   final userEl = europaSlots(country);
   final userCo = conferenceSlots(country);
-  final big = cf.swiss ? 36 : 16;
-  final tops = <String, LeagueData>{};
+    final tops = <String, LeagueData>{};
   for (final x in leagues) {
     if (x.div == 1 && x.country != country && x.teams.length >= 8 && confedOf(x.country).id == cf.id) tops[x.country] = x;
   }
   final order = [...cf.order.where(tops.containsKey), ...tops.keys.where((c) => !cf.order.contains(c))];
-  final need = [big - userSlots, cf.swiss ? big - userEl : 0, cf.swiss ? big - userCo : big - userCo];
+  final need = [cf.sizeOf(0) - userSlots, cf.swiss ? cf.sizeOf(1) - userEl : 0, cf.sizeOf(1) - userCo];
   final out = [<Team>[], <Team>[], <Team>[]];
   final used = <String>{};
   final cursor = <String, int>{};
