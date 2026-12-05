@@ -849,6 +849,8 @@ void natCallTests() {
     expect(gs.chooseNatJob(nation), isNull);
     final pool = gs.natPlayers(nation).map((e) => e.$1).toList();
     final a = pool[0], b = pool[1], c = pool[2];
+    a.age = 26;
+    c.age = 26;
     a.injuredWeeks = 3;
     b.age = 36;
     c.fitness = 40;

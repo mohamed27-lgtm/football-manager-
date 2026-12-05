@@ -1,5 +1,7 @@
 // ملف مُولَّد: ترجمات النصوص (العربية → English / Français / Español)
 const Map<String, List<String>> kTr = {
+  'يرى دوريك أقل مستوى من دوريه الحالي': ['Sees your league as below his current one', 'Juge votre championnat inférieur à son championnat actuel', 'Ve tu liga por debajo de la actual'],
+  'ينتقل إلى دوري أقوى: حافز كبير': ['Moving to a stronger league: big motivation', 'Passe dans un championnat plus fort : grosse motivation', 'Pasa a una liga más fuerte: gran motivación'],
   'ملاءمة التكتيك للاعبيك': ['Tactics fit for your players', 'Adéquation tactique de vos joueurs', 'Ajuste táctico a tus jugadores'],
   'ملاءمة الضغط': ['Pressing fit', 'Adéquation du pressing', 'Ajuste de la presión'],
   'ملاءمة الإيقاع': ['Tempo fit', 'Adéquation du tempo', 'Ajuste del ritmo'],

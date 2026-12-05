@@ -28,7 +28,7 @@ class Slot {
 
 /// معايرة المحرك على أرقام الدوريات الحقيقية (قابلة للضبط في اختبارات المعايرة)
 class EngineTune {
-  static double shotScale = 0.27, shotExp = 1.3, gkExp = 1.4, xgScale = 0.23;
+  static double shotScale = 0.26, shotExp = 0.7, gkExp = 0.9, xgScale = 0.23;
 }
 
 /// إحصاءات أداء لاعب في المباراة (تُبنى منها التقييمات)

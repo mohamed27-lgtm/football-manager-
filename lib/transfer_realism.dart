@@ -50,6 +50,20 @@ extension TransferRealism on GameState {
     }
     if (p.age >= 30) score += 1;
     if (p.free) score += 1.5;
+    // مستوى الدوري: النجم القادم من دوري أغنى لا يحب الهبوط، ومن دوري أفقر يحلم بالصعود
+    if (p.ctry != null && country.isNotEmpty) {
+      final r = leagueEcon(p.ctry) / leagueEcon(country);
+      if (r > 2.5) {
+        score -= 3;
+        why.add('يرى دوريك أقل مستوى من دوريه الحالي');
+      } else if (r > 1.6) {
+        score -= 1.5;
+        why.add('يرى دوريك أقل مستوى من دوريه الحالي');
+      } else if (r < 0.5) {
+        score += 2;
+        why.add('ينتقل إلى دوري أقوى: حافز كبير');
+      }
+    }
     final lvl = score >= 1.5 ? 0 : (score >= -1.5 ? 1 : (score >= -5 ? 2 : 3));
     return (lvl, why);
   }

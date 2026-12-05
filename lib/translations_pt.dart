@@ -1,5 +1,7 @@
 // ترجمات pt: المفتاح عربي كما في kTr
 const Map<String, String> kTrPt = {
+  'يرى دوريك أقل مستوى من دوريه الحالي': 'Vê a sua liga abaixo da atual',
+  'ينتقل إلى دوري أقوى: حافز كبير': 'Muda para uma liga mais forte: grande motivação',
   'ملاءمة التكتيك للاعبيك': 'Adequação tática dos seus jogadores',
   'ملاءمة الضغط': 'Adequação da pressão',
   'ملاءمة الإيقاع': 'Adequação do ritmo',

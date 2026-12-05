@@ -30,7 +30,7 @@ class TicketForecast {
 
 extension TicketsLogic on GameState {
   /// السعر المرجعي لمدرج (يتناسب مع سمعة النادي)
-  double refPrice(int s) => ((kStandBase[s] * (0.6 + 0.1 * user.reputation)) / 5).round() * 5.0;
+  double refPrice(int s) => max(2.0, (((kStandBase[s] * (0.6 + 0.1 * user.reputation) * econRevenue(country)) / 5).round() * 5.0));
 
   double standPrice(int s) => (refPrice(s) * standMult[s]).roundToDouble();
 

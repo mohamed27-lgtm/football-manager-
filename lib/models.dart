@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'economy_tier.dart';
 import 'coaches.dart';
 import 'nations.dart';
 
@@ -60,6 +61,7 @@ class Player {
   double awardBoost = 0; // هالة الجوائز: نسبة (0.16 = +16%) تتلاشى مع الوقت
   bool filler = false; // لاعب حشو مولَّد لملء التشكيلة (لا يظهر في السوق)
   double? salary;
+  String? ctry, ctry0; // دولة دوريه الحالي ودولة دوريه عند الاستيراد (لأثر الانتقال بين الدوريات على القيمة والراتب)
   double fitness = 100;
   double morale = 70;
   int injuredWeeks = 0;
@@ -200,6 +202,12 @@ class Player {
       if (age >= 31) m *= 0.6;
       v = pow(overall / 50, 6).toDouble() * m;
     }
+    // الانتقال إلى دوري أقوى/أضعف يغيّر القيمة؛ ولاعب بلا قيمة حقيقية يتأثر بمستوى دوريه مباشرة
+    if (mv0 != null) {
+      v *= econValueShift(ctry, ctry0 ?? ctry);
+    } else if (ctry != null) {
+      v *= pow(leagueEcon(ctry), 0.3);
+    }
     return v * (1 + awardBoost) * _situationF;
   }
 
@@ -231,12 +239,16 @@ class Player {
   double get _contractF => contract <= 0 ? 0.5 : contract == 1 ? 0.82 : contract == 2 ? 0.95 : contract >= 4 ? 1.05 : 1.0;
 
   /// الراتب الأسبوعي (M): مشتق من القيمة السوقية الحقيقية حين تتوفر (لا توجد رواتب حقيقية في المصادر المجانية)
-  double get baseWage {
+  double get baseWage => baseWageIn(ctry);
+
+  /// الراتب الأسبوعي الأساسي لو لعب في دوري دولة [c]: سلّم الأجور يتبع غنى الدوري
+  double baseWageIn(String? c) {
+    final f = econWage(c);
     if (mv0 != null) {
-      final w = 0.012 + 0.0042 * pow(max(value, 0.1), 0.85);
-      return ((w * 1000).round() / 1000).clamp(0.01, 0.6).toDouble();
+      final w = (0.012 + 0.0042 * pow(max(value, 0.1), 0.85)) * f;
+      return ((w * 10000).round() / 10000).clamp(0.002, 0.6).toDouble();
     }
-    return (overall - 40).clamp(1, 60) * 0.0015;
+    return ((overall - 40).clamp(1, 60) * 0.0015 * f).clamp(0.002, 0.6).toDouble();
   }
   double get wage => salary ?? baseWage;
 
@@ -286,6 +298,8 @@ class Player {
         'ic': injuryCount,
         if (injLog.isNotEmpty) 'il': injLog,
         'opt': optionFee,
+        'ct': ctry,
+        'ct0': ctry0,
         'rc': clause,
         'gb': goalBonus,
         'obl': obligation,
@@ -344,6 +358,8 @@ class Player {
         ..injuryCount = (j['ic'] as int?) ?? 0
         ..injLog = [for (final v in (j['il'] as List?) ?? const []) '$v']
         ..optionFee = (j['opt'] as num?)?.toDouble()
+        ..ctry = j['ct'] as String?
+        ..ctry0 = j['ct0'] as String?
         ..clause = (j['rc'] as num?)?.toDouble()
         ..goalBonus = (j['gb'] as num?)?.toDouble() ?? 0
         ..obligation = (j['obl'] as bool?) ?? false

@@ -31,6 +31,9 @@ Player playerFromApi(ApiPlayer ap, int teamBase, {String? country}) {
       ..ov0 = p.overall
       ..age0 = age;
     fillPlayerInfo(p, country: country, seed: ap.id);
+    p
+      ..ctry = country
+      ..ctry0 = country;
     return p;
   }
   final age = (ap.age ?? 25).clamp(16, 42).toInt();
@@ -74,6 +77,10 @@ List<Team> teamsFromLeague(LeagueData d, Random rng) {
       ..dataAt = d.fetchedAt.millisecondsSinceEpoch
       ..venue = (t.venue != null && t.venue!.isNotEmpty) ? t.venue : stadiumFor(t.name);
     topUpSquad(team, rng);
+    for (final x in team.squad) {
+      x.ctry ??= d.country;
+      x.ctry0 ??= d.country;
+    }
     // ميزانية واقعية من القيمة السوقية الحقيقية للتشكيلة (نحو 12٪ منها)
     if (t.players.any((x) => x.ov != null)) {
       final sv = team.squad.fold<double>(0, (a, x) => a + x.value);
@@ -101,6 +108,10 @@ Map<String, Team> worldTeamsOf(LeagueData d, Random rng) {
     final team = Team(id: 100000 + d.id * 100 + i, name: t.name, reputation: rep, squad: squad, budget: 10.0);
     team.dataAt = d.fetchedAt.millisecondsSinceEpoch;
     topUpSquad(team, rng);
+    for (final x in team.squad) {
+      x.ctry ??= d.country;
+      x.ctry0 ??= d.country;
+    }
     team.autoPick();
     out[t.name] = team;
   }

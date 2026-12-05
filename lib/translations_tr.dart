@@ -1,5 +1,7 @@
 // ترجمات tr: المفتاح عربي كما في kTr
 const Map<String, String> kTrTr = {
+  'يرى دوريك أقل مستوى من دوريه الحالي': 'Ligenizi mevcut liginin altında görüyor',
+  'ينتقل إلى دوري أقوى: حافز كبير': 'Daha güçlü bir lige geçiyor: büyük motivasyon',
   'ملاءمة التكتيك للاعبيك': 'Taktiğin oyuncularınıza uyumu',
   'ملاءمة الضغط': 'Pres uyumu',
   'ملاءمة الإيقاع': 'Tempo uyumu',

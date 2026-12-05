@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'countries.dart' show kAllCountries;
 import 'flags.dart' show kDomesticCupId;
 import 'continental.dart';
+import 'economy_tier.dart';
 import 'cups.dart';
 import 'data.dart';
 import 'engine.dart';
@@ -1706,19 +1707,20 @@ class GameState extends ChangeNotifier {
       }
     })();
     final gp = gateParts(oppRep: oppRep);
+    final er = econRevenue(country); // أفريقيا ليست أوروبا: إيرادات الدوري تتبع غناه
     final gate = home ? gp.season + gp.single + gp.vip : 0.0;
     if (home) {
       attHist.add(ticketForecast(oppRep: oppRep).attendance);
       if (attHist.length > 12) attHist.removeAt(0);
     }
     if (home) fans = (fans + ((1 - priceIndex) * 1.6).clamp(-0.6, 0.5) + 0.05 * (user.fanZone - 1)).clamp(0, 100).toDouble();
-    final broadcast = clubStature * (0.35 + 0.1 * user.reputation) * divFactor * (0.85 + 0.3 * (teams.length - position) / max(1, teams.length - 1)) * (0.92 + 0.16 * fans / 100);
+    final broadcast = clubStature * (0.35 + 0.1 * user.reputation) * divFactor * (0.85 + 0.3 * (teams.length - position) / max(1, teams.length - 1)) * (0.92 + 0.16 * fans / 100) * er;
     final sponsor = clubStature * (0.25 + 0.1 * user.reputation + (position <= 3 ? 0.2 : 0.0)) * 0.5 * (0.8 + 0.4 * fans / 100) +
         dealsIncome * (0.9 + 0.2 * fans / 100);
     // تسويق نجومك: قمصان وحقوق صورة تتناسب مع هالة الجوائز وشعبية النادي
     final merch = user.squad.fold<double>(0, (a, p) => a + p.awardBoost) * 0.5 * (0.5 + fans / 100);
-    final sponsorX = (sponsor + merch) * (1 + 0.05 * mk) * (1 + 0.03 * (user.fanZone - 1));
-    final maintenance = 0.03 * (user.stadium + user.trainingLvl) + 0.02 * (user.academy + user.medical + user.fanZone) + (projects.isEmpty ? 0.0 : 0.04 * projects.length);
+    final sponsorX = (sponsor + merch) * (1 + 0.05 * mk) * (1 + 0.03 * (user.fanZone - 1)) * er;
+    final maintenance = (0.03 * (user.stadium + user.trainingLvl) + 0.02 * (user.academy + user.medical + user.fanZone) + (projects.isEmpty ? 0.0 : 0.04 * projects.length)) * er;
     final interest = fin.debt * 0.004;
     // مصاريف التشغيل والإدارة (طاقم غير لاعبين، الأمن، السفر، التسويق...) نحو 22% من الإيرادات
     final ops = 0.22 * (gate + broadcast + sponsorX);
@@ -2116,6 +2118,10 @@ class GameState extends ChangeNotifier {
     p.morale = 75;
     p.salary = wage;
     p.goalBonus = goalBonus;
+    if (country.isNotEmpty) {
+      p.ctry0 ??= p.ctry ?? country;
+      p.ctry = country;
+    }
     p.clause = p.overall >= 72 ? clauseFor(p) : null;
     // هيكل الرواتب: نجم براتب يفوق كبار المتقاضين يثير غيرة زملائه
     final oldTop = user.squad.where((x) => !x.filler).map((x) => x.wage).fold<double>(0, max);
@@ -2614,8 +2620,26 @@ class GameState extends ChangeNotifier {
   }
 
   /// تنفيذ انتقال بين ناديين غير المستخدم، مع نسبة البيع اللاحق لنادي المستخدم إن وُجدت
+  /// دولة دوري الفريق (لسلّم الأجور وأثر الانتقال بين الدوريات)
+  String? countryOfTeam(Team t) {
+    if (t == user || teams.contains(t) || upper.contains(t) || lower.contains(t)) return country.isEmpty ? null : country;
+    for (final e in wTeams.entries) {
+      if (e.value.containsValue(t)) {
+        for (final l in wLeagues) {
+          if (l.id == e.key) return l.country;
+        }
+      }
+    }
+    return null;
+  }
+
   void _moveAi(Player p, Team from, Team to, double fee, {bool distress = false}) {
     from.squad.remove(p);
+    final nc = countryOfTeam(to);
+    if (nc != null && nc.isNotEmpty) {
+      p.ctry0 ??= p.ctry ?? nc;
+      p.ctry = nc;
+    }
     _startAdapt(p, to);
     to.squad.add(p..contract = 2 + rng.nextInt(3));
     from.budget += fee;
@@ -4009,7 +4033,7 @@ class GameState extends ChangeNotifier {
     'director': ('المدير الرياضي', 'يخفض عمولات الوكلاء ويسهّل التفاوض على الأسعار'),
   };
 
-  double get staffWages => staff.values.fold(0, (a, v) => a + v * 0.04);
+  double get staffWages => staff.values.fold(0.0, (a, v) => a + v * 0.04) * econRevenue(country);
   /// إنشاء لاعب جديد مقابل كوينز
   String? createPlayer(Player p) {
     if (user.squad.length >= 30) return 'التشكيلة ممتلئة (30 لاعباً كحد أقصى)';
@@ -4551,7 +4575,8 @@ class GameState extends ChangeNotifier {
     final avg = user.squad.isEmpty ? 60.0 : user.squad.fold<double>(0, (a, x) => a + x.overall) / user.squad.length;
     if (p.overall < avg - 4) m -= 0.1; // يرضى بأقل لأنه سيحصل على دقائق لعب أقل
     m *= const [0.95, 1.0, 1.25, 1.6][interestLevel(p).$1];
-    return max(p.wage, p.baseWage) * m;
+    // اللاعب القادم من دوري أفقر يطلب على الأقل 75% من سلّم أجور دورينا
+    return max(p.wage, max(p.baseWage, p.baseWageIn(country) * 0.75)) * m;
   }
 
   NegoResult playerSignOffer(Player p, double wage, int years, int tries, {double goalBonus = 0, int agentMode = 1}) {

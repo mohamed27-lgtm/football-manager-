@@ -12,15 +12,9 @@ void main() {
 
   test('مسح المعايرة', () {
     final combos = <List<double>>[
-      [0.27, 1.3, 1.4, 0.23],
-      [0.25, 1.0, 1.4, 0.23],
-      [0.25, 1.0, 1.1, 0.23],
-      [0.23, 1.0, 1.1, 0.23],
-      [0.23, 0.8, 1.1, 0.23],
-      [0.24, 0.8, 1.0, 0.23],
-      [0.22, 0.8, 1.0, 0.24],
-      [0.24, 0.7, 0.9, 0.23],
-      [0.22, 0.7, 0.9, 0.24],
+      [0.26, 0.7, 0.9, 0.23],
+      [0.27, 0.7, 0.9, 0.23],
+      [0.26, 0.6, 0.8, 0.23],
     ];
     for (final c in combos) {
       EngineTune.shotScale = c[0];
@@ -73,9 +67,9 @@ void main() {
       print('CALIB ${c.join(',')} | goals=${(goals / n).toStringAsFixed(2)} home=${(hw * 100 / n).toStringAsFixed(1)} draw=${(dr * 100 / n).toStringAsFixed(1)} o25=${(o25 * 100 / n).toStringAsFixed(1)} btts=${(btts * 100 / n).toStringAsFixed(1)} | strongWin=${(sw * 100 / 800).toStringAsFixed(1)} strongDraw=${(sd * 100 / 800).toStringAsFixed(1)} equalHome=${(ew * 100 / 800).toStringAsFixed(1)} equalDraw=${(ed * 100 / 800).toStringAsFixed(1)} | champ=${pts.last} last=${pts.first} median=${pts[10]}');
     }
     // القيم الافتراضية تُعاد
-    EngineTune.shotScale = 0.27;
-    EngineTune.shotExp = 1.3;
-    EngineTune.gkExp = 1.4;
+    EngineTune.shotScale = 0.26;
+    EngineTune.shotExp = 0.7;
+    EngineTune.gkExp = 0.9;
     EngineTune.xgScale = 0.23;
   });
 }
