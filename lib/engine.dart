@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'attributes.dart';
 import 'models.dart';
 import 'rivalries.dart';
 import 'tactical_fit.dart';
@@ -16,13 +17,17 @@ class MatchEvent {
 class Slot {
   Pos pos;
   Player p;
+  DPos? d; // المركز الدقيق للخانة في التشكيلة (null = بلا تفاصيل: عقوبة 0.85 لمن يخرج عن خطه)
   Slot(this.pos, this.p);
 
+  /// كفاءة اللاعب في هذه الخانة حسب قرب مركزه الدقيق منها
+  double get fit => d == null ? (p.pos == pos ? 1.0 : 0.85) : posFit(p.dpos, d!);
+
   double get rate {
-    if (p.pos == pos) return p.effective;
-    if (pos == Pos.gk) return p.effective * 0.2;
+    if (p.pos == pos && d == null) return p.effective;
+    if (pos == Pos.gk) return p.pos == Pos.gk ? p.effective : p.effective * 0.2;
     if (p.pos == Pos.gk) return p.effective * 0.3;
-    return p.effective * 0.85;
+    return p.effective * fit;
   }
 }
 
@@ -89,6 +94,23 @@ class Side {
     }
     final s = team.slots;
     slots = [for (var i = 0; i < 11; i++) Slot(s[i], team.lineup[i])];
+    final ds = team.dslots;
+    if (ds.length == 11) {
+      for (var i = 0; i < 11; i++) {
+        slots[i].d = ds[i];
+      }
+      // فريق الحاسوب يوزّع لاعبيه على مراكز كل خط بأفضل مطابقة؛ المستخدم يُحاسَب على اختياره لكل خانة
+      if (!isUser) {
+        for (final line in [Pos.def, Pos.mid, Pos.att]) {
+          final idx = [for (var i = 0; i < 11; i++) if (slots[i].pos == line) i];
+          if (idx.length < 2) continue;
+          final asg = bestAssign([for (final i in idx) slots[i].p.dpos], [for (final i in idx) ds[i]]);
+          for (var k = 0; k < idx.length; k++) {
+            slots[idx[k]].d = ds[idx[asg[k]]];
+          }
+        }
+      }
+    }
     if (isUser) team.onMatchStart(team.lineup.take(11));
     for (final sl in slots) {
       sl.p.apps++;

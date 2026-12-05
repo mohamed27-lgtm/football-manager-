@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'attributes.dart';
 import 'economy_tier.dart';
 import 'coaches.dart';
 import 'nations.dart';
@@ -166,6 +167,9 @@ class Player {
     if (h < 76) return 'طموح';
     return 'عادي';
   }
+
+  /// المركز الدقيق (من بيانات المصدر) لحساب ملاءمته لخانات التشكيلة
+  DPos get dpos => dposOf(sub, pos.index);
 
   bool get available => injuredWeeks == 0 && suspendedMatches == 0 && registered;
 
@@ -578,6 +582,9 @@ class Team {
   int get points => won * 3 + drawn - penalty;
   int get gd => gf - ga;
 
+  /// المراكز الدقيقة للخانات الإحدى عشرة بالترتيب نفسه
+  List<DPos> get dslots => formationDSlots(formation.name, formation.d, formation.m, formation.a);
+
   List<Pos> get slots => [
         Pos.gk,
         ...List.filled(formation.d, Pos.def),
@@ -600,7 +607,8 @@ class Team {
   /// درجة الاختيار: مع التدوير يُخصم الإرهاق التراكمي فيُريح المدرب النجم المنهك
   double _score(Player p, bool rotate) => !rotate || p.load <= 40 ? p.effective : p.effective * (1 - (p.load - 40) / 300);
 
-  Player _choose(Pos slot, Set<Player> used, {bool rotate = false}) {
+  Player _choose(Pos slot, Set<Player> used, {bool rotate = false, DPos? d}) {
+    double key(Player p) => _score(p, rotate) * (d == null ? 1.0 : posFit(p.dpos, d));
     List<Player> pool(bool strict) => squad
         .where((p) =>
             !used.contains(p) &&
@@ -609,7 +617,7 @@ class Team {
                 ? p.pos == slot
                 : (slot == Pos.gk ? true : p.pos != Pos.gk)))
         .toList()
-      ..sort((a, b) => _score(b, rotate).compareTo(_score(a, rotate)));
+      ..sort((a, b) => key(b).compareTo(key(a)));
     var c = pool(true);
     if (c.isEmpty) c = pool(false);
     if (c.isEmpty) {
@@ -652,8 +660,9 @@ class Team {
   void autoPick({bool rotate = false}) {
     final used = <Player>{};
     final res = <Player>[];
-    for (final s in slots) {
-      final p = _choose(s, used, rotate: rotate);
+    final ds = dslots;
+    for (var i = 0; i < 11; i++) {
+      final p = _choose(slots[i], used, rotate: rotate, d: ds[i]);
       used.add(p);
       res.add(p);
     }
@@ -676,8 +685,9 @@ class Team {
         bad.add(i);
       }
     }
+    final ds = dslots;
     for (final i in bad) {
-      final p = _choose(s[i], used);
+      final p = _choose(s[i], used, d: ds[i]);
       used.add(p);
       lineup[i] = p;
     }

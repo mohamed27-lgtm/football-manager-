@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'i18n.dart';
 import 'game_state.dart';
 import 'match_pages.dart';
+import 'attributes.dart';
 import 'models.dart';
 import 'tactics.dart' show PlansPanel;
 import 'widgets.dart';
@@ -251,11 +252,12 @@ class LineupScreen extends StatelessWidget {
 
 void pickPlayerForSlotSheet(BuildContext context, GameState gs, int idx) {
   final slot = gs.user.slots[idx];
+  final dslot = gs.user.dslots[idx];
   final cands = gs.user.squad.where((p) => p.available).toList()
     ..sort((a, b) {
-      final sa = a.pos == slot ? 0 : 1, sb = b.pos == slot ? 0 : 1;
-      if (sa != sb) return sa.compareTo(sb);
-      return b.effective.compareTo(a.effective);
+      final fa = posFit(a.dpos, dslot), fb = posFit(b.dpos, dslot);
+      if ((fa - fb).abs() > 0.04) return fb.compareTo(fa);
+      return (b.effective * fb).compareTo(a.effective * fa);
     });
   showModalBottomSheet(
     context: context,
@@ -265,7 +267,7 @@ void pickPlayerForSlotSheet(BuildContext context, GameState gs, int idx) {
     builder: (ctx) => SizedBox(
       height: MediaQuery.of(ctx).size.height * 0.65,
       child: Column(children: [
-        Padding(padding: const EdgeInsets.all(8), child: Text('اختر لاعباً لمركز ${slot.label}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+        Padding(padding: const EdgeInsets.all(8), child: Text('اختر لاعباً لمركز ${dposAr(dslot)}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
         Expanded(
           child: ListView(children: [
             for (final p in cands)
@@ -276,7 +278,10 @@ void pickPlayerForSlotSheet(BuildContext context, GameState gs, int idx) {
                   PosChip(p.pos),
                   const SizedBox(width: 8),
                   Text('لياقة ${p.fitness.round()}%', style: const TextStyle(fontSize: 12)),
-                  if (p.pos != slot) const Text('  • خارج مركزه', style: TextStyle(fontSize: 12, color: Color(0xFFFF8A65))),
+                  if (posFit(p.dpos, dslot) < 0.97) ...[
+                    const Text('  • خارج مركزه', style: TextStyle(fontSize: 12, color: Color(0xFFFF8A65))),
+                    Text(' ${(posFit(p.dpos, dslot) * 100).round()}%', style: const TextStyle(fontSize: 12, color: Color(0xFFFF8A65))),
+                  ],
                 ]),
                 trailing: gs.user.lineup.contains(p) ? const Icon(Icons.check, color: kAccent) : null,
                 onTap: () {

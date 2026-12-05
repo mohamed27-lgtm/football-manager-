@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart' hide Text;
 import 'i18n.dart';
 import 'game_state.dart';
+import 'attributes.dart';
 import 'models.dart';
 import 'widgets.dart';
 import 'tactics_insight.dart';
@@ -230,12 +231,12 @@ class PitchView extends StatelessWidget {
 
 void pickPlayerForSlot(BuildContext context, GameState gs, int idx) {
   final slot = gs.user.slots[idx];
+  final dslot = gs.user.dslots[idx];
   final cands = gs.user.squad.where((p) => p.available).toList()
     ..sort((a, b) {
-      final sa = a.pos == slot ? 0 : 1;
-      final sb = b.pos == slot ? 0 : 1;
-      if (sa != sb) return sa.compareTo(sb);
-      return b.effective.compareTo(a.effective);
+      final fa = posFit(a.dpos, dslot), fb = posFit(b.dpos, dslot);
+      if ((fa - fb).abs() > 0.04) return fb.compareTo(fa);
+      return (b.effective * fb).compareTo(a.effective * fa);
     });
   showModalBottomSheet(
     context: context,
@@ -247,7 +248,7 @@ void pickPlayerForSlot(BuildContext context, GameState gs, int idx) {
       child: Column(children: [
         Padding(
           padding: const EdgeInsets.all(8),
-          child: Text('اختر لاعباً لمركز ${slot.label}',
+          child: Text('اختر لاعباً لمركز ${dposAr(dslot)}',
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         ),
         Expanded(
@@ -260,8 +261,10 @@ void pickPlayerForSlot(BuildContext context, GameState gs, int idx) {
                   PosChip(p.pos),
                   const SizedBox(width: 8),
                   Text('لياقة ${p.fitness.round()}%', style: const TextStyle(fontSize: 12)),
-                  if (p.pos != slot)
+                  if (posFit(p.dpos, dslot) < 0.97) ...[
                     const Text('  • خارج مركزه', style: TextStyle(fontSize: 12, color: Color(0xFFFF8A65))),
+                    Text(' ${(posFit(p.dpos, dslot) * 100).round()}%', style: const TextStyle(fontSize: 12, color: Color(0xFFFF8A65))),
+                  ],
                 ]),
                 trailing: gs.user.lineup.contains(p) ? const Icon(Icons.check, color: kAccent) : null,
                 onTap: () {
