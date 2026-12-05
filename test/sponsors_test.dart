@@ -14,7 +14,6 @@ GameState _newGame(int seed, String country) {
   final g = GameState.fromData(teams, 0, 'الدوري التجريبي', pyramid: py);
   g.country = country;
   g.fans = 80;
-  g.user.reputation = 5;
   g.user.budget = 500;
   // نعيد توليد العروض بدولة الدوري الجديدة: توقيع ثم إنهاء عقد
   final o = SponsorOffer(SponsorDeal('shirt', 'X', 0.1, 1), 0);
