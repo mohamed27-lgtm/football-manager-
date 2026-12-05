@@ -29,11 +29,11 @@ void main() {
 
   test('الألفة تؤثر على قوة الوسط في المحرك للمستخدم فقط', () {
     final a = createTeam(Random(7), 1, 'أ', 4);
-    final b = createTeam(Random(7), 1, 'أ', 4);
-    final sa = Side(a, true, false), sb = Side(b, true, false);
+    final sa = Side(a, true, false);
+    final base = sa.midPower; // الألفة الافتراضية 70
     sa.team.familiarity = 100;
-    expect(sa.midPower, greaterThan(sb.midPower));
-    sb.team.familiarity = 20;
-    expect(sb.midPower, lessThan(Side(createTeam(Random(7), 1, 'أ', 4), true, false).midPower));
+    expect(sa.midPower, greaterThan(base));
+    sa.team.familiarity = 20;
+    expect(sa.midPower, lessThan(base));
   });
 }
