@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:football_manager/cups.dart';
@@ -41,7 +42,7 @@ void main() {
     final after = coefBook.rankOf('بلجيكا');
     expect(after, lessThan(before));
     // التخزين
-    final j = coefBook.toJson();
+    final j = jsonDecode(jsonEncode(coefBook.toJson())) as Map<String, dynamic>;
     final tot = coefBook.total('بلجيكا');
     coefBook.reset();
     coefBook.load(j);
