@@ -26,6 +26,11 @@ class Slot {
   }
 }
 
+/// معايرة المحرك على أرقام الدوريات الحقيقية (قابلة للضبط في اختبارات المعايرة)
+class EngineTune {
+  static double shotScale = 0.27, shotExp = 1.3, gkExp = 1.4, xgScale = 0.23;
+}
+
 /// إحصاءات أداء لاعب في المباراة (تُبنى منها التقييمات)
 /// معايرة التقييمات (أسلوب Sofascore): القاعدة والتكبير
 const kRateBase = 6.25, kRateScale = 0.68;
@@ -375,8 +380,8 @@ class MatchSim {
 
     final ratio = a.attackPower / max(1, d.defensePower);
     // عرض اللعب والتمرير المباشر يزيدان عدد الفرص، وخط دفاع الخصم المرتفع يترك مساحات خلفه
-    final pShot = (0.27 *
-            pow(ratio, 1.3) *
+    final pShot = (EngineTune.shotScale *
+            pow(ratio, EngineTune.shotExp) *
             (1 + 0.08 * (a.team.tempo - 1)) *
             (1 + 0.05 * (a.team.width - 1)) *
             (1 + 0.06 * (a.team.passing - 1)) *
@@ -518,7 +523,7 @@ class MatchSim {
     final cr = rng.nextDouble();
     final big = cr < 0.12;
     final qf = big ? 2.3 : (cr < 0.37 ? 1.25 : 0.68);
-    final xgShot = (0.23 * pow(q / max(20, gkR), 1.4) * qf).clamp(0.03, 0.85).toDouble();
+    final xgShot = (EngineTune.xgScale * pow(q / max(20, gkR), EngineTune.gkExp) * qf).clamp(0.03, 0.85).toDouble();
     final onTf = big ? (onT + 0.12).clamp(0.2, 0.8).toDouble() : onT.toDouble();
     a.xg += onTf * xgShot;
     if (big) a.bigChances++;
