@@ -13,8 +13,6 @@ void main() {
   test('مسح المعايرة', () {
     final combos = <List<double>>[
       [0.26, 0.7, 0.9, 0.23],
-      [0.27, 0.7, 0.9, 0.23],
-      [0.26, 0.6, 0.8, 0.23],
     ];
     for (final c in combos) {
       EngineTune.shotScale = c[0];
@@ -63,6 +61,12 @@ void main() {
         }
       }
       pts.sort();
+      // حدود الواقع: أهداف 2.5–3.0، تعادل 21–28%، فوز المضيف 40–49%، فوز الأقوى جداً 70–82%
+      expect(goals / n, inInclusiveRange(2.5, 3.0));
+      expect(dr * 100 / n, inInclusiveRange(21, 28));
+      expect(hw * 100 / n, inInclusiveRange(40, 49));
+      expect(sw * 100 / 800, inInclusiveRange(70, 82));
+      expect(ed * 100 / 800, inInclusiveRange(19, 30));
       // ignore: avoid_print
       print('CALIB ${c.join(',')} | goals=${(goals / n).toStringAsFixed(2)} home=${(hw * 100 / n).toStringAsFixed(1)} draw=${(dr * 100 / n).toStringAsFixed(1)} o25=${(o25 * 100 / n).toStringAsFixed(1)} btts=${(btts * 100 / n).toStringAsFixed(1)} | strongWin=${(sw * 100 / 800).toStringAsFixed(1)} strongDraw=${(sd * 100 / 800).toStringAsFixed(1)} equalHome=${(ew * 100 / 800).toStringAsFixed(1)} equalDraw=${(ed * 100 / 800).toStringAsFixed(1)} | champ=${pts.last} last=${pts.first} median=${pts[10]}');
     }
