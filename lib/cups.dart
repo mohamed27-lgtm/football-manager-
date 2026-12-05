@@ -249,7 +249,7 @@ class CoefBook {
     return max(8.0, 60.0 - 3 * (i < 0 ? 20 : i));
   }
 
-  List<double> _h(String c) => hist.putIfAbsent(c, () => List<double>.filled(5, _base(c) / 5));
+  List<double> _h(String c) => hist.putIfAbsent(c, () => List<double>.filled(5, _base(c) / 5, growable: true));
 
   double total(String c) => _h(c).fold(0.0, (a, b) => a + b);
 
