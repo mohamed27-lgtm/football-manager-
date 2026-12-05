@@ -3522,4 +3522,12 @@ const Map<String, String> kTrTr = {
   'اعرضه للبيع': 'Satışa çıkar',
   'ألغِ العرض للبيع': 'Satıştan kaldır',
   'لا يوجد': 'Yok',
+  'متجر العناصر': 'Öğe mağazası',
+  'غيّر الاسم': 'Adı değiştir',
+  'تأكيد ({} كوينز)': 'Onayla ({} jeton)',
+  'تم تغيير اسم الملعب': 'Stadyum yeniden adlandırıldı',
+  'اختر اسماً مخصصاً لملعبك يظهر في صفحة الملعب.': 'Stadyumunuz için özel bir ad seçin; stadyum sayfasında görünür.',
+  'الحالي: {}': 'Mevcut: {}',
+  'عند فشل تفاوض يمكنك إعادة المحاولة مرة واحدة من نافذة التفاوض نفسها.': 'Pazarlık başarısız olursa pazarlık penceresinden bir kez yeniden deneyebilirsiniz.',
+  'تُشترى من نافذة التفاوض': 'Pazarlık penceresinden alınır',
 };

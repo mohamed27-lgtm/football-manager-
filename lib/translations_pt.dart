@@ -3522,4 +3522,12 @@ const Map<String, String> kTrPt = {
   'اعرضه للبيع': 'Colocar à venda',
   'ألغِ العرض للبيع': 'Remover da venda',
   'لا يوجد': 'Nenhum',
+  'متجر العناصر': 'Loja de itens',
+  'غيّر الاسم': 'Mudar nome',
+  'تأكيد ({} كوينز)': 'Confirmar ({} moedas)',
+  'تم تغيير اسم الملعب': 'Estádio renomeado',
+  'اختر اسماً مخصصاً لملعبك يظهر في صفحة الملعب.': 'Escolha um nome para o seu estádio, exibido na página dele.',
+  'الحالي: {}': 'Atual: {}',
+  'عند فشل تفاوض يمكنك إعادة المحاولة مرة واحدة من نافذة التفاوض نفسها.': 'Se uma negociação falhar, você pode tentar de novo uma vez na própria janela de negociação.',
+  'تُشترى من نافذة التفاوض': 'Comprada na janela de negociação',
 };

@@ -8,7 +8,7 @@ import 'negotiation.dart';
 import 'wallet.dart';
 import 'widgets.dart';
 
-/// مكتب المدرب: خدمات إدارية تُشترى بالكوينز وتوفّر الوقت (بلا شفاء سحري ولا لاعبين أساطير)
+/// متجر العناصر: خدمات وتخصيص تُشترى بالكوينز وتوفّر الوقت (بلا شفاء سحري ولا لاعبين أساطير)
 class PerksScreen extends StatefulWidget {
   final GameState gs;
   const PerksScreen({super.key, required this.gs});
@@ -18,6 +18,29 @@ class PerksScreen extends StatefulWidget {
 
 class _PerksScreenState extends State<PerksScreen> {
   GameState get gs => widget.gs;
+  int cat = 0; // 0 الكل، 1 الانتقالات، 2 الفريق، 3 المنشآت، 4 النادي
+  static const _cats = ['الكل', 'الانتقالات', 'الفريق', 'المنشآت', 'النادي'];
+
+  void _rename() {
+    final c = TextEditingController(text: gs.user.venue);
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('تسمية الملعب'),
+        content: TextField(controller: c, maxLength: 30, decoration: InputDecoration(hintText: tr('اسم الملعب'))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text('إلغاء')),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _res(gs.renameStadium(c.text), ok: 'تم تغيير اسم الملعب');
+            },
+            child: Text('تأكيد (${CoinPerks.costStadiumName} كوينز)'),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _msg(String t, {bool ad = false}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -184,7 +207,7 @@ class _PerksScreenState extends State<PerksScreen> {
     final injured = gs.user.squad.where((p) => p.injuredWeeks >= 2 && !gs.rehabDone(p)).toList()..sort((a, b) => b.injuredWeeks.compareTo(a.injuredWeeks));
     final projects = [for (final k in kFacilityKinds) if (gs.projectOf(k) != null) gs.projectOf(k)!];
     return Scaffold(
-      appBar: AppBar(title: Text('مكتب المدرب')),
+      appBar: AppBar(title: Text('متجر العناصر')),
       body: ListenableBuilder(
         listenable: Wallet.i,
         builder: (ctx, _) => ListView(padding: const EdgeInsets.all(14), children: [
@@ -205,30 +228,43 @@ class _PerksScreenState extends State<PerksScreen> {
             ]),
           ),
           const SizedBox(height: 12),
-          _card(_icon(Icons.person_search_rounded, const Color(0xFF14B8C4), Icons.bolt_rounded), 'مساعد السوق الذكي', 'يفلتر السوق ويعرض أفضل 5 لاعبين يناسبون ميزانيتك ومراكز تشكيلتك ومستعدين للانتقال. اضغط لاعباً لتبدأ التفاوض.', CoinPerks.costAssistant, FilledButton(onPressed: _market, child: Text('ابحث لي'))),
-          _card(_icon(Icons.assignment_rounded, const Color(0xFFF5A524), Icons.bolt_rounded), 'تجهيز خطة المباراة', 'زر واحد: تشكيلة حسب اللياقة والمركز الدقيق، تكتيك مضاد للخصم القادم، ومنفّذو الكرات الثابتة. تستطيع تعديلها بعدها.', CoinPerks.costPlan, FilledButton(onPressed: _plan, child: Text('جهّز'))),
-          _card(_icon(Icons.description_rounded, const Color(0xFF7C5CD6), Icons.balance_rounded), 'مُحسِّن تجديد العقود الجماعي', 'يقترح تجديد لاعبي العقود المنتهية بأقل رواتب مقبولة، ويحمي هيكل الرواتب من الغيرة وحد اللعب المالي النظيف، ثم تنفّذه دفعة واحدة.', CoinPerks.costBulk, FilledButton(onPressed: _bulk, child: Text('اعرض الخطة'))),
-          _card(_icon(Icons.monitor_heart_rounded, const Color(0xFF1FA58A), Icons.check_rounded), 'فحص طبي مسبق', 'يظهر في شاشة التفاوض مع أي لاعب: يكشف هشاشته وسجل إصاباته واحتمال فشل الفحص قبل أن تهدر جولات التفاوض. يُدفع مرة لكل لاعب.', CoinPerks.costMedical, const SizedBox.shrink()),
-          _card(_icon(Icons.healing_rounded, const Color(0xFFF0802D), Icons.hourglass_bottom_rounded), 'برنامج تأهيل مكثف', 'يقلّص إصابة قائمة أسبوعاً (أسبوعين للإصابات من 6 أسابيع فأكثر) مرة لكل إصابة. لا شفاء فورياً.', CoinPerks.costRehab,
+          SizedBox(
+            height: 40,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (final e in _cats.indexed)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: ChoiceChip(label: Text(e.$2), selected: cat == e.$1, onSelected: (_) => setState(() => cat = e.$1)),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 10),
+          for (final it in <({int cat, Widget w})>[
+          (cat: 1, w: _card(_icon(Icons.person_search_rounded, const Color(0xFF14B8C4), Icons.bolt_rounded), 'مساعد السوق الذكي', 'يفلتر السوق ويعرض أفضل 5 لاعبين يناسبون ميزانيتك ومراكز تشكيلتك ومستعدين للانتقال. اضغط لاعباً لتبدأ التفاوض.', CoinPerks.costAssistant, FilledButton(onPressed: _market, child: Text('ابحث لي')))),
+          (cat: 2, w: _card(_icon(Icons.assignment_rounded, const Color(0xFFF5A524), Icons.bolt_rounded), 'تجهيز خطة المباراة', 'زر واحد: تشكيلة حسب اللياقة والمركز الدقيق، تكتيك مضاد للخصم القادم، ومنفّذو الكرات الثابتة. تستطيع تعديلها بعدها.', CoinPerks.costPlan, FilledButton(onPressed: _plan, child: Text('جهّز')))),
+          (cat: 2, w: _card(_icon(Icons.description_rounded, const Color(0xFF7C5CD6), Icons.balance_rounded), 'مُحسِّن تجديد العقود الجماعي', 'يقترح تجديد لاعبي العقود المنتهية بأقل رواتب مقبولة، ويحمي هيكل الرواتب من الغيرة وحد اللعب المالي النظيف، ثم تنفّذه دفعة واحدة.', CoinPerks.costBulk, FilledButton(onPressed: _bulk, child: Text('اعرض الخطة')))),
+          (cat: 1, w: _card(_icon(Icons.monitor_heart_rounded, const Color(0xFF1FA58A), Icons.check_rounded), 'فحص طبي مسبق', 'يظهر في شاشة التفاوض مع أي لاعب: يكشف هشاشته وسجل إصاباته واحتمال فشل الفحص قبل أن تهدر جولات التفاوض. يُدفع مرة لكل لاعب.', CoinPerks.costMedical, const SizedBox.shrink())),
+          (cat: 2, w: _card(_icon(Icons.healing_rounded, const Color(0xFFF0802D), Icons.hourglass_bottom_rounded), 'برنامج تأهيل مكثف', 'يقلّص إصابة قائمة أسبوعاً (أسبوعين للإصابات من 6 أسابيع فأكثر) مرة لكل إصابة. لا شفاء فورياً.', CoinPerks.costRehab,
               injured.isEmpty
                   ? Text('لا إصابات مناسبة الآن', style: const TextStyle(color: kMuted))
                   : Wrap(spacing: 6, children: [
                       for (final p in injured.take(6)) ActionChip(label: Text('${p.name} (${p.injuredWeeks})'), onPressed: () => _res(gs.intensiveRehab(p), ok: 'بدأ برنامج التأهيل')),
-                    ])),
-          _card(_icon(Icons.construction_rounded, const Color(0xFF2F7BE6), Icons.fast_forward_rounded), 'تسريع بناء المنشآت', 'مقاولون إضافيون يقلّصون المتبقي من مشروع قيد الإنشاء إلى النصف (مرة لكل مشروع).', CoinPerks.costBuild,
+                    ]))),
+          (cat: 3, w: _card(_icon(Icons.construction_rounded, const Color(0xFF2F7BE6), Icons.fast_forward_rounded), 'تسريع بناء المنشآت', 'مقاولون إضافيون يقلّصون المتبقي من مشروع قيد الإنشاء إلى النصف (مرة لكل مشروع).', CoinPerks.costBuild,
               projects.isEmpty
                   ? Text('لا مشاريع قيد الإنشاء', style: const TextStyle(color: kMuted))
                   : Wrap(spacing: 6, children: [
                       for (final pr in projects)
                         ActionChip(label: Text('${FacilitiesLogic.facNames[pr.kind]} (${pr.left})'), onPressed: gs.buildRushed(pr) ? null : () => _res(gs.coinRush(pr.kind), ok: 'تقلّصت مدة المشروع')),
-                    ])),
-          _card(_icon(Icons.public_rounded, kGold, Icons.star_rounded), 'شبكة كشافة عالمية لموسم', 'تكشف مواهب عالية الإمكانات ولاعبين تنتهي عقودهم في كل الدوريات: دفعة فورية ثم اكتشاف جديد كل أسبوعين حتى نهاية الموسم.', CoinPerks.costNetwork,
-              FilledButton(onPressed: gs.scoutNetActive ? null : () => _res(gs.scoutNetwork(), ok: 'فُعّلت الشبكة لهذا الموسم'), child: Text(gs.scoutNetActive ? 'مفعّلة هذا الموسم ✓' : 'فعّل'))),
-          const SizedBox(height: 4),
-          Text('خدمات أخرى', style: const TextStyle(fontWeight: FontWeight.w900)),
-          const SizedBox(height: 8),
-          _card(_icon(Icons.timer_outlined, const Color(0xFF8A94A6)), 'تمديد نافذة الانتقالات', 'جولتان إضافيتان بعد إغلاقها، مرة في الموسم.', CoinPerks.costWindow, FilledButton(onPressed: () => _res(gs.extendWindow(), ok: 'مُدّدت النافذة'), child: Text('مدّد'))),
-          _card(_icon(Icons.workspace_premium_outlined, const Color(0xFF8A94A6)), 'أولوية التفاوض', 'لا يتدخل منافس في صفقاتك لأربع جولات.', CoinPerks.costPriority, FilledButton(onPressed: () => _res(gs.buyPriority(), ok: 'الأولوية مفعّلة'), child: Text('فعّل')), state: gs.priorityActive ? 'مفعّلة الآن' : null),
+                    ]))),
+          (cat: 3, w: _card(_icon(Icons.public_rounded, kGold, Icons.star_rounded), 'شبكة كشافة عالمية لموسم', 'تكشف مواهب عالية الإمكانات ولاعبين تنتهي عقودهم في كل الدوريات: دفعة فورية ثم اكتشاف جديد كل أسبوعين حتى نهاية الموسم.', CoinPerks.costNetwork,
+              FilledButton(onPressed: gs.scoutNetActive ? null : () => _res(gs.scoutNetwork(), ok: 'فُعّلت الشبكة لهذا الموسم'), child: Text(gs.scoutNetActive ? 'مفعّلة هذا الموسم ✓' : 'فعّل')))),
+          (cat: 1, w: _card(_icon(Icons.timer_outlined, const Color(0xFF8A94A6)), 'تمديد نافذة الانتقالات', 'جولتان إضافيتان بعد إغلاقها، مرة في الموسم.', CoinPerks.costWindow, FilledButton(onPressed: () => _res(gs.extendWindow(), ok: 'مُدّدت النافذة'), child: Text('مدّد')))),
+          (cat: 4, w: _card(_icon(Icons.workspace_premium_outlined, const Color(0xFF8A94A6)), 'أولوية التفاوض', 'لا يتدخل منافس في صفقاتك لأربع جولات.', CoinPerks.costPriority, FilledButton(onPressed: () => _res(gs.buyPriority(), ok: 'الأولوية مفعّلة'), child: Text('فعّل')), state: gs.priorityActive ? 'مفعّلة الآن' : null)),
+          (cat: 4, w: _card(_icon(Icons.stadium_rounded, const Color(0xFFF5A524), Icons.edit_rounded), 'تسمية الملعب', 'اختر اسماً مخصصاً لملعبك يظهر في صفحة الملعب.', CoinPerks.costStadiumName, FilledButton(onPressed: _rename, child: Text('غيّر الاسم')), state: gs.user.venue.isEmpty ? null : 'الحالي: ${gs.user.venue}')),
+          (cat: 4, w: _card(_icon(Icons.replay_rounded, const Color(0xFFE5533D), Icons.handshake_rounded), 'إعادة التفاوض', 'عند فشل تفاوض يمكنك إعادة المحاولة مرة واحدة من نافذة التفاوض نفسها.', CoinPerks.costRetry, const SizedBox.shrink(), state: 'تُشترى من نافذة التفاوض')),
+          ])
+            if (cat == 0 || cat == it.cat) it.w,
         ]),
       ),
     );
