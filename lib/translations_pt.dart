@@ -1543,6 +1543,7 @@ const Map<String, String> kTrPt = {
   '{} سم': '{} cm',
   'قدم {}': 'Pé {}',
   'حراسة': 'Goleiro',
+  'أفضل': 'Melhor',
   'مباريات': 'Jogos',
   'أهداف': 'Gols',
   'صناعة': 'Assistências',

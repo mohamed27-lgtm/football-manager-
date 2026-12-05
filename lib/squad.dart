@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
 import 'i18n.dart';
 import 'compare.dart';
@@ -216,12 +217,16 @@ class _PlayerCardState extends State<_PlayerCard> {
           ),
       ]));
 
-  Widget _tile(String l, String v, {Color? c}) => Expanded(
+  Widget _tile(String l, String v, {Color? c, IconData? icon, Color? ic}) => Expanded(
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 4),
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(14), border: Border.all(color: kLine)),
           child: Column(children: [
+            if (icon != null) ...[
+              Icon(icon, size: 17, color: ic ?? c ?? kMuted),
+              const SizedBox(height: 4),
+            ],
             Text(v, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: c)),
             const SizedBox(height: 2),
             Text(l, style: const TextStyle(color: kMuted, fontSize: 12)),
@@ -600,16 +605,20 @@ class _PlayerCardState extends State<_PlayerCard> {
         ]), pad: const EdgeInsets.all(14)),
       ],
       if (tab == 1) ...[
-        Row(children: [_tile('مباريات', '${p.apps}'), _tile('أهداف', '${p.goals}', c: const Color(0xFF1FA58A)), _tile('تمريرات حاسمة', '${p.assists}', c: const Color(0xFF2F7BE6))]),
+        Row(children: [
+          _tile('مباريات', '${p.apps}', icon: Icons.stadium_rounded),
+          _tile('أهداف', '${p.goals}', c: const Color(0xFF1FA58A), icon: Icons.sports_soccer_rounded),
+          _tile('تمريرات حاسمة', '${p.assists}', c: const Color(0xFF2F7BE6), icon: Icons.multiple_stop_rounded),
+        ]),
         const SizedBox(height: 8),
-        Row(children: [_tile('بطاقات', '${p.yellows}', c: const Color(0xFFF5A524)), _tile('إصابات', '${p.injuryCount}'), _tile('التقييم', avg, c: const Color(0xFF1FA58A))]),
+        Row(children: [
+          _tile('بطاقات', '${p.yellows}', c: const Color(0xFFF5A524), icon: Icons.crop_portrait_rounded),
+          _tile('إصابات', '${p.injuryCount}', icon: Icons.healing_rounded, ic: const Color(0xFFE5533D)),
+          _tile('التقييم', avg, c: const Color(0xFF1FA58A), icon: Icons.star_rounded),
+        ]),
         const SizedBox(height: 10),
         _card(Row(children: [
-          SizedBox(
-            width: 110,
-            height: 70,
-            child: CustomPaint(painter: _GaugePainter(1 - (wr - 1) / (wn <= 1 ? 1 : wn - 1)), child: const SizedBox.shrink()),
-          ),
+          _RankGauge(v: 1 - (wr - 1) / (wn <= 1 ? 1 : wn - 1), top: (wr / (wn <= 0 ? 1 : wn) * 100).ceil().clamp(1, 100)),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -876,20 +885,66 @@ class GrowthPainter extends CustomPainter {
   bool shouldRepaint(covariant GrowthPainter o) => o.v != v || o.potential != potential;
 }
 
-class _GaugePainter extends CustomPainter {
-  final double v;
-  _GaugePainter(this.v);
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = Rect.fromLTWH(8, 8, size.width - 16, (size.height - 8) * 2);
-    final bg = Paint()..style = PaintingStyle.stroke..strokeWidth = 12..strokeCap = StrokeCap.round..color = const Color(0xFFE3E6EE);
-    final fg = Paint()..style = PaintingStyle.stroke..strokeWidth = 12..strokeCap = StrokeCap.round..color = const Color(0xFF1FA58A);
-    canvas.drawArc(r, 3.14159, 3.14159, false, bg);
-    canvas.drawArc(r, 3.14159, 3.14159 * v.clamp(0.02, 1.0), false, fg);
-  }
+/// مؤشر الترتيب: قوس نصف دائري يمتلئ بقدر تقدم اللاعب (الأول = ممتلئ)، ولونه يتبع الشريحة المئوية،
+/// مع علامة عند نهاية التعبئة ونص «أفضل X%» في المنتصف. يتبع اتجاه الكتابة (RTL) فيمتلئ من اليمين.
+class _RankGauge extends StatelessWidget {
+  final double v; // 0..1 (1 = الأفضل)
+  final int top; // أفضل X%
+  const _RankGauge({required this.v, required this.top});
+
+  static Color colorFor(double v) => v >= 0.75 ? const Color(0xFF1FA58A) : (v >= 0.5 ? const Color(0xFF2F7BE6) : (v >= 0.25 ? const Color(0xFFF5A524) : const Color(0xFFE5533D)));
 
   @override
-  bool shouldRepaint(covariant _GaugePainter o) => o.v != v;
+  Widget build(BuildContext context) {
+    final c = colorFor(v);
+    return SizedBox(
+      width: 118,
+      height: 78,
+      child: Stack(alignment: Alignment.bottomCenter, children: [
+        Positioned.fill(child: CustomPaint(painter: _GaugePainter(v.clamp(0.0, 1.0).toDouble(), c, Directionality.of(context) == TextDirection.rtl))),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('أفضل', style: const TextStyle(color: kMuted, fontSize: 10.5)),
+            Text('$top%', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: c)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _GaugePainter extends CustomPainter {
+  final double v;
+  final Color color;
+  final bool rtl;
+  _GaugePainter(this.v, this.color, this.rtl);
+  @override
+  void paint(Canvas canvas, Size size) {
+    const w = 12.0, pi = 3.14159265;
+    final r = Rect.fromLTWH(w, w, size.width - 2 * w, (size.height - w) * 2);
+    final bg = Paint()..style = PaintingStyle.stroke..strokeWidth = w..strokeCap = StrokeCap.round..color = kLine;
+    final fg = Paint()..style = PaintingStyle.stroke..strokeWidth = w..strokeCap = StrokeCap.round..color = color;
+    canvas.drawArc(r, pi, pi, false, bg);
+    // يبدأ التعبئة من الجهة التي تبدأ منها القراءة: يسار في LTR، يمين في RTL
+    final sweep = pi * v.clamp(0.02, 1.0);
+    if (rtl) {
+      canvas.drawArc(r, 2 * pi, -sweep, false, fg);
+    } else {
+      canvas.drawArc(r, pi, sweep, false, fg);
+    }
+    // علامة عند نهاية التعبئة
+    final ang = rtl ? 2 * pi - sweep : pi + sweep;
+    final cx = r.center.dx + r.width / 2 * _cos(ang), cy = r.center.dy + r.height / 2 * _sin(ang);
+    canvas.drawCircle(Offset(cx, cy), w * 0.62, Paint()..color = kCard);
+    canvas.drawCircle(Offset(cx, cy), w * 0.38, Paint()..color = color);
+  }
+
+  static double _cos(double a) => math.cos(a);
+  static double _sin(double a) => math.sin(a);
+
+  @override
+  bool shouldRepaint(covariant _GaugePainter o) => o.v != v || o.color != color || o.rtl != rtl;
 }
 
 class SquadTab extends StatefulWidget {

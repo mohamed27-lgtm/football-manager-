@@ -1543,6 +1543,7 @@ const Map<String, List<String>> kTr = {
   '{} سم': ['{} cm', '{} cm', '{} cm'],
   'قدم {}': ['{} foot', 'Pied {}', 'Pie {}'],
   'حراسة': ['Goalkeeping', 'Gardien', 'Portería'],
+  'أفضل': ['Top', 'Top', 'Mejor'],
   'مباريات': ['Matches', 'Matchs', 'Partidos'],
   'أهداف': ['Goals', 'Buts', 'Goles'],
   'صناعة': ['Assists', 'Passes décisives', 'Asistencias'],

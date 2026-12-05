@@ -1543,6 +1543,7 @@ const Map<String, String> kTrTr = {
   '{} سم': '{} cm',
   'قدم {}': '{} ayak',
   'حراسة': 'Kalecilik',
+  'أفضل': 'En iyi',
   'مباريات': 'Maçlar',
   'أهداف': 'Goller',
   'صناعة': 'Asistler',
