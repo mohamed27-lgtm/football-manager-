@@ -16,9 +16,10 @@ Widget blueBtn(String label, VoidCallback on, {IconData? icon}) => GestureDetect
         height: 50,
         alignment: Alignment.center,
         decoration: BoxDecoration(color: _kBlueBtn, borderRadius: BorderRadius.circular(10), boxShadow: const [BoxShadow(color: Color(0x4400A0FF), offset: Offset(0, 3))]),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (icon != null) ...[Icon(icon, size: 20, color: _kInk), const SizedBox(width: 8)],
-          Text(label, style: const TextStyle(color: _kInk, fontWeight: FontWeight.w900, fontSize: 15)),
+          if (icon != null) ...[Icon(icon, size: 20, color: _kInk), const SizedBox(width: 6)],
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: const TextStyle(color: _kInk, fontWeight: FontWeight.w900, fontSize: 15)))),
         ]),
       ),
     );

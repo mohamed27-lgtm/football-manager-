@@ -3530,4 +3530,12 @@ const Map<String, String> kTrPt = {
   'الحالي: {}': 'Atual: {}',
   'عند فشل تفاوض يمكنك إعادة المحاولة مرة واحدة من نافذة التفاوض نفسها.': 'Se uma negociação falhar, você pode tentar de novo uma vez na própria janela de negociação.',
   'تُشترى من نافذة التفاوض': 'Comprada na janela de negociação',
+  'القائمة المستدعاة': 'Convocados',
+  'قوة القائمة': 'Força do elenco',
+  'لا هدف': 'Sem meta',
+  'محقق: #{}': 'Atingida: #{}',
+  'الحالي #{} • المطلوب #{}': 'Atual #{} • Exigido #{}',
+  'متوسط {}': 'Média {}',
+  'تصنيف فيفا • المركز {}': 'Ranking FIFA • #{}',
+  '{} • بعد {} يوماً': '{} • em {} dias',
 };

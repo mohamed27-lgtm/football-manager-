@@ -78,9 +78,10 @@ Widget whiteBtn(String label, VoidCallback on, {IconData? icon}) => GestureDetec
         height: 52,
         alignment: Alignment.center,
         decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(10), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.12), offset: const Offset(0, 2))]),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-          if (icon != null) ...[const SizedBox(width: 8), Icon(icon, size: 22)],
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)))),
+          if (icon != null) ...[const SizedBox(width: 6), Icon(icon, size: 22)],
         ]),
       ),
     );

@@ -6,6 +6,8 @@ import 'i18n.dart';
 import 'lineup_pages.dart';
 import 'match_pages.dart' show whiteBtn;
 import 'national_team_screen.dart';
+import 'dual_screen.dart';
+import 'ranking_screen.dart';
 import 'widgets.dart';
 
 /// واجهة مدرب المنتخب: مختلفة عن واجهة النادي — تصنيف فيفا، النافذة الدولية القادمة، الاستدعاءات والنتائج
@@ -14,6 +16,25 @@ class NationalDashboard extends StatelessWidget {
   const NationalDashboard({super.key, required this.gs});
 
   String _date(DateTime d) => '${d.day}/${d.month}/${d.year}';
+
+  Widget _kpi(String v, String l, IconData ic, Color c) => Expanded(
+        child: Column(children: [
+          Icon(ic, size: 18, color: c),
+          const SizedBox(height: 4),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(v, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: c))),
+          const SizedBox(height: 2),
+          Text(l, style: const TextStyle(color: kMuted, fontSize: 11.5)),
+        ]),
+      );
+
+  Widget _bar(String l, double v, String t, Color c) => Column(children: [
+        Row(children: [
+          Expanded(child: Text(l, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
+          Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: 12.5)),
+        ]),
+        const SizedBox(height: 6),
+        ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: v, minHeight: 8, backgroundColor: kLine, color: c)),
+      ]);
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +74,29 @@ class NationalDashboard extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine)),
+        child: Row(children: [
+          _kpi('${r.w + r.d + r.l}', 'مباريات', Icons.sports_soccer_rounded, kMuted),
+          _kpi('${r.w}-${r.d}-${r.l}', 'ف-ت-خ', Icons.timeline_rounded, const Color(0xFF1FA58A)),
+          _kpi('${r.gf}:${r.ga}', 'الأهداف', Icons.sports_score_rounded, const Color(0xFF2F7BE6)),
+          _kpi('${r.titles}', 'ألقاب', Icons.emoji_events_rounded, kGold),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine)),
+        child: Column(children: [
+          _bar('هدف الاتحاد', gs.natObjective <= 0 ? 1.0 : (pos <= 0 ? 0.0 : (gs.natObjective / pos).clamp(0.0, 1.0).toDouble()), gs.natObjective <= 0 ? 'لا هدف' : (ok ? 'محقق: #$pos' : 'الحالي #$pos • المطلوب #${gs.natObjective}'), ok ? const Color(0xFF1FA58A) : const Color(0xFFE5533D)),
+          const SizedBox(height: 12),
+          _bar('القائمة المستدعاة', (called.length / 26).clamp(0.0, 1.0).toDouble(), '${called.length} / 26', called.length >= 23 ? const Color(0xFF1FA58A) : const Color(0xFFF5A524)),
+          const SizedBox(height: 12),
+          _bar('قوة القائمة', ((called.isEmpty ? 0 : called.fold<int>(0, (a, p) => a + p.overall) / called.length) / 100).clamp(0.0, 1.0).toDouble(), called.isEmpty ? '—' : 'متوسط ${(called.fold<int>(0, (a, p) => a + p.overall) / called.length).toStringAsFixed(1)}', const Color(0xFF2F7BE6)),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine)),
         child: Row(children: [
@@ -61,10 +105,9 @@ class NationalDashboard extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('النافذة الدولية القادمة', style: TextStyle(fontWeight: FontWeight.w900)),
-              Text(w == null ? 'لا نوافذ متبقية هذا الموسم' : _date(gs.windowDate(w)), style: const TextStyle(color: kMuted, fontSize: 12.5)),
+              Text(w == null ? 'لا نوافذ متبقية هذا الموسم' : '${_date(gs.windowDate(w))} • بعد ${gs.windowDate(w).difference(gs.today).inDays.clamp(0, 999)} يوماً', style: const TextStyle(color: kMuted, fontSize: 12.5)),
             ]),
           ),
-          Text('${r.w}-${r.d}-${r.l}', style: const TextStyle(fontWeight: FontWeight.w900, color: kPrimary)),
         ]),
       ),
       const SizedBox(height: 12),
@@ -76,6 +119,12 @@ class NationalDashboard extends StatelessWidget {
         Expanded(child: whiteBtn('الاستدعاءات (${called.length})', () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CallupScreen(gs: gs))), icon: Icons.groups_rounded)),
         const SizedBox(width: 8),
         Expanded(child: whiteBtn('صفحة المنتخب', () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NationScreen(gs: gs, nation: n))), icon: Icons.flag_rounded)),
+      ]),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: whiteBtn('مزدوجو الجنسية', () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DualScreen(gs: gs))), icon: Icons.swap_horiz_rounded)),
+        const SizedBox(width: 8),
+        Expanded(child: whiteBtn('الترتيب العالمي', () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RankingScreen(gs: gs))), icon: Icons.leaderboard_rounded)),
       ]),
       const SizedBox(height: 14),
       const Text('نتائج منتخبك', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),

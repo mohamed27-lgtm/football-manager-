@@ -3531,4 +3531,12 @@ const Map<String, List<String>> kTr = {
   'الحالي: {}': ['Current: {}', 'Actuel : {}', 'Actual: {}'],
   'عند فشل تفاوض يمكنك إعادة المحاولة مرة واحدة من نافذة التفاوض نفسها.': ['When a negotiation fails you can retry once from the negotiation window itself.', 'Si une négociation échoue, vous pouvez réessayer une fois depuis la fenêtre de négociation.', 'Si una negociación falla, puedes reintentarlo una vez desde la propia ventana de negociación.'],
   'تُشترى من نافذة التفاوض': ['Bought from the negotiation window', 'Achetée depuis la fenêtre de négociation', 'Se compra en la ventana de negociación'],
+  'القائمة المستدعاة': ['Called-up squad', 'Effectif convoqué', 'Convocados'],
+  'قوة القائمة': ['Squad strength', 'Force de l\'effectif', 'Fuerza de la plantilla'],
+  'لا هدف': ['No target', 'Pas d\'objectif', 'Sin objetivo'],
+  'محقق: #{}': ['Achieved: #{}', 'Atteint : #{}', 'Cumplido: #{}'],
+  'الحالي #{} • المطلوب #{}': ['Current #{} • Required #{}', 'Actuel #{} • Requis #{}', 'Actual #{} • Requerido #{}'],
+  'متوسط {}': ['Average {}', 'Moyenne {}', 'Media {}'],
+  'تصنيف فيفا • المركز {}': ['FIFA ranking • #{}', 'Classement FIFA • n°{}', 'Ranking FIFA • n.º {}'],
+  '{} • بعد {} يوماً': ['{} • in {} days', '{} • dans {} jours', '{} • en {} días'],
 };

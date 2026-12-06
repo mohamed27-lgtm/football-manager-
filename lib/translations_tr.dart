@@ -3530,4 +3530,12 @@ const Map<String, String> kTrTr = {
   'الحالي: {}': 'Mevcut: {}',
   'عند فشل تفاوض يمكنك إعادة المحاولة مرة واحدة من نافذة التفاوض نفسها.': 'Pazarlık başarısız olursa pazarlık penceresinden bir kez yeniden deneyebilirsiniz.',
   'تُشترى من نافذة التفاوض': 'Pazarlık penceresinden alınır',
+  'القائمة المستدعاة': 'Çağrılan kadro',
+  'قوة القائمة': 'Kadro gücü',
+  'لا هدف': 'Hedef yok',
+  'محقق: #{}': 'Başarıldı: #{}',
+  'الحالي #{} • المطلوب #{}': 'Mevcut #{} • Gereken #{}',
+  'متوسط {}': 'Ortalama {}',
+  'تصنيف فيفا • المركز {}': 'FIFA sıralaması • #{}',
+  '{} • بعد {} يوماً': '{} • {} gün sonra',
 };

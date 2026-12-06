@@ -1,3 +1,4 @@
+import 'nat_crests.dart';
 import 'jobs_screens.dart';
 import 'headlines.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -594,15 +595,15 @@ class _HomeShellState extends State<HomeShell> {
                             isLabelVisible: gs.natJob != null,
                             smallSize: 11,
                             backgroundColor: const Color(0xFFF0583A),
-                            child: teamBadge(gs.user, size: 38),
+                            child: gs.natJob != null ? NatCrest(gs.natJob!, size: 38) : teamBadge(gs.user, size: 38),
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           flex: 3,
                           child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(gs.user.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
-                            Text('${gs.leagueName} • المركز ${gs.position}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF9FB0CC), fontSize: 12)),
+                            Text(gs.natJob != null ? 'منتخب ${gs.natJob}' : gs.user.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
+                            Text(gs.natJob != null ? 'تصنيف فيفا • المركز ${gs.nat.pubRanking.indexOf(gs.natJob!) + 1}' : '${gs.leagueName} • المركز ${gs.position}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF9FB0CC), fontSize: 12)),
                           ]),
                         ),
                       ],
