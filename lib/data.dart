@@ -11,6 +11,7 @@ set pidCounter(int v) => _pid = v;
 Player makePlayer(Random rng, Pos pos, int ov, int age,
     {String? name, String? photo, String? nat, String? preferNat}) {
   final genNat = name == null ? (nat ?? pickNat(rng, prefer: preferNat)) : nat;
+  final her = name == null ? heritageFor(rng, genNat!) : null;
   int n(int v, [int spread = 3]) =>
       (v + rng.nextInt(spread * 2 + 1) - spread).clamp(20, 95).toInt();
   var atk = 10, def = 10, pas = 10, gk = 10;
@@ -35,7 +36,7 @@ Player makePlayer(Random rng, Pos pos, int ov, int age,
   }
   final p = Player(
     id: ++_pid,
-    name: name ?? nameFor(rng, genNat!),
+    name: name ?? nameFor(rng, genNat!, heritage: her),
     photo: photo,
     age: age,
     pos: pos,
@@ -47,10 +48,11 @@ Player makePlayer(Random rng, Pos pos, int ov, int age,
     contract: 1 + rng.nextInt(4),
   );
   if (genNat != null) p.nat = genNat;
+  if (her != null) p.nat2 = her;
   final hb = switch (pos) { Pos.gk => 188, Pos.def => 183, Pos.mid => 177, Pos.att => 180 };
   p.height ??= hb + rng.nextInt(13) - 6;
   final pot = age < 24
-      ? min(95, p.overall + 2 + rng.nextInt(12))
+      ? min(95, p.overall + 2 + ((24 - age) * 1.2).round() + rng.nextInt(8)) // الأصغر سناً أكثر مجالاً للنمو
       : p.overall + rng.nextInt(3);
   p.potential = max(pot, p.overall);
   fillPlayerInfo(p);

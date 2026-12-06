@@ -4978,7 +4978,7 @@ class GameState extends ChangeNotifier {
       final p = c[rng.nextInt(c.length)];
       p
         ..filler = false
-        ..potential = (p.overall + 10 + rng.nextInt(16)).clamp(62, 90).toInt()
+        ..potential = (p.overall + ((24 - p.age) * 2.2).round() + rng.nextInt(7)).clamp(p.overall + 4, 88).toInt()
         ..contract = 3
         ..club = t.name;
     }

@@ -3539,4 +3539,8 @@ const Map<String, String> kTrTr = {
   'تصنيف فيفا • المركز {}': 'FIFA sıralaması • #{}',
   '{} • بعد {} يوماً': '{} • {} gün sonra',
   'موهبة محلية': 'Yerel yetenek',
+  'التصفيات': 'Elemeler',
+  'البطولات': 'Turnuvalar',
+  'الودّيات': 'Hazırlık maçları',
+  'تاريخ المنتخب': 'Milli takım geçmişi',
 };

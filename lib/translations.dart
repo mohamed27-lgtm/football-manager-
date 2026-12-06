@@ -3540,4 +3540,8 @@ const Map<String, List<String>> kTr = {
   'تصنيف فيفا • المركز {}': ['FIFA ranking • #{}', 'Classement FIFA • n°{}', 'Ranking FIFA • n.º {}'],
   '{} • بعد {} يوماً': ['{} • in {} days', '{} • dans {} jours', '{} • en {} días'],
   'موهبة محلية': ['Local talent', 'Talent local', 'Talento local'],
+  'التصفيات': ['Qualifiers', 'Éliminatoires', 'Clasificatorias'],
+  'البطولات': ['Tournaments', 'Tournois', 'Torneos'],
+  'الودّيات': ['Friendlies', 'Amicaux', 'Amistosos'],
+  'تاريخ المنتخب': ['National team history', 'Historique de la sélection', 'Historial de la selección'],
 };

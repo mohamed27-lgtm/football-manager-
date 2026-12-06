@@ -3539,4 +3539,8 @@ const Map<String, String> kTrPt = {
   'تصنيف فيفا • المركز {}': 'Ranking FIFA • #{}',
   '{} • بعد {} يوماً': '{} • em {} dias',
   'موهبة محلية': 'Talento local',
+  'التصفيات': 'Eliminatórias',
+  'البطولات': 'Torneios',
+  'الودّيات': 'Amistosos',
+  'تاريخ المنتخب': 'Histórico da seleção',
 };

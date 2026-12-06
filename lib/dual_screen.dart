@@ -9,17 +9,23 @@ import 'widgets.dart';
 class DualScreen extends StatelessWidget {
   final GameState gs;
   const DualScreen({super.key, required this.gs});
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: gameBar(context, gs, 'مزدوجو الجنسية'), body: DualBody(gs: gs));
+}
+
+/// محتوى المرشحين بلا شريط علوي (يُستعمل داخل تبويب الكشافة)
+class DualBody extends StatelessWidget {
+  final GameState gs;
+  const DualBody({super.key, required this.gs});
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: gs,
         builder: (context, _) {
           final job = gs.natJob;
-          if (job == null) return Scaffold(appBar: gameBar(context, gs, 'مزدوجو الجنسية'), body: const EmptyState(icon: Icons.flag_outlined, title: 'لا تدرّب منتخباً'));
+          if (job == null) return const EmptyState(icon: Icons.flag_outlined, title: 'لا تدرّب منتخباً');
           final l = gs.dualCandidates(job);
-          return Scaffold(
-            appBar: gameBar(context, gs, 'مزدوجو الجنسية'),
-            body: ListView(padding: const EdgeInsets.all(14), children: [
+          return ListView(padding: const EdgeInsets.all(14), children: [
               Text('لاعبون يحق لهم تمثيل $job بحكم الأصل ولم يلتزموا بمنتخب آخر. تتأثر فرصة الإقناع بقوة منتخبك مقارنة ببلده، وفرصه معه، وسمعتك وعمره.', style: const TextStyle(color: kMuted, fontSize: 12.5, height: 1.5)),
               const SizedBox(height: 10),
               if (l.isEmpty)
@@ -56,8 +62,7 @@ class DualScreen extends StatelessWidget {
                       ]),
                     );
                   }),
-            ]),
-          );
+          ]);
         },
       );
 }

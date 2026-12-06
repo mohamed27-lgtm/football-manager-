@@ -35,6 +35,7 @@ import 'widgets.dart';
 import 'title_screen.dart';
 import 'world_hub.dart';
 import 'national_home.dart';
+import 'national_tabs.dart';
 import 'fixtures_screen.dart' show FixturesScreen;
 import 'scouting_screen.dart';
 import 'loans_screen.dart';
@@ -572,10 +573,10 @@ class _HomeShellState extends State<HomeShell> {
         }
         final pages = <Widget>[
           DashboardTab(gs: gs, onRestart: widget.onRestart, onNavigate: (i) => setState(() => tab = i), onTask: _openTask),
-          gs.natJob != null ? NatLocked(gs: gs) : TeamTab(gs: gs),
-          gs.natJob != null ? NatLocked(gs: gs) : TransfersTab(gs: gs),
-          MatchesTab(gs: gs),
-          gs.natJob != null ? NatLocked(gs: gs) : MoreTab(gs: gs, onRestart: widget.onRestart, onLogout: widget.onLogout, onNavigate: (i) => setState(() => tab = i)),
+          gs.natJob != null ? NatSquadTab(gs: gs) : TeamTab(gs: gs),
+          gs.natJob != null ? NatCompetitionsTab(gs: gs) : TransfersTab(gs: gs),
+          gs.natJob != null ? NatScoutTab(gs: gs) : MatchesTab(gs: gs),
+          gs.natJob != null ? NatFederationTab(gs: gs) : MoreTab(gs: gs, onRestart: widget.onRestart, onLogout: widget.onLogout, onNavigate: (i) => setState(() => tab = i)),
         ];
         return Scaffold(
           appBar: PreferredSize(
@@ -649,13 +650,21 @@ class _HomeShellState extends State<HomeShell> {
           bottomNavigationBar: NavigationBar(
             selectedIndex: tab,
             onDestinationSelected: (i) => setState(() => tab = i),
-            destinations: [
-              NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: tr('الرئيسية')),
-              NavigationDestination(icon: const Icon(Icons.groups_outlined), selectedIcon: const Icon(Icons.groups), label: tr('الفريق')),
-              NavigationDestination(icon: const Icon(Icons.swap_horiz), selectedIcon: const Icon(Icons.swap_horiz), label: tr('الانتقالات')),
-              NavigationDestination(icon: const Icon(Icons.emoji_events_outlined), selectedIcon: const Icon(Icons.emoji_events), label: tr('المسابقات')),
-              NavigationDestination(icon: const Icon(Icons.shield_outlined), selectedIcon: const Icon(Icons.shield), label: tr('النادي')),
-            ],
+            destinations: gs.natJob != null
+                ? [
+                    NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: tr('الرئيسية')),
+                    NavigationDestination(icon: const Icon(Icons.groups_outlined), selectedIcon: const Icon(Icons.groups), label: tr('المنتخب')),
+                    NavigationDestination(icon: const Icon(Icons.emoji_events_outlined), selectedIcon: const Icon(Icons.emoji_events), label: tr('المسابقات')),
+                    NavigationDestination(icon: const Icon(Icons.person_search_outlined), selectedIcon: const Icon(Icons.person_search), label: tr('الكشافة')),
+                    NavigationDestination(icon: const Icon(Icons.shield_outlined), selectedIcon: const Icon(Icons.shield), label: tr('الاتحاد')),
+                  ]
+                : [
+                  NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: tr('الرئيسية')),
+                  NavigationDestination(icon: const Icon(Icons.groups_outlined), selectedIcon: const Icon(Icons.groups), label: tr('الفريق')),
+                  NavigationDestination(icon: const Icon(Icons.swap_horiz), selectedIcon: const Icon(Icons.swap_horiz), label: tr('الانتقالات')),
+                  NavigationDestination(icon: const Icon(Icons.emoji_events_outlined), selectedIcon: const Icon(Icons.emoji_events), label: tr('المسابقات')),
+                  NavigationDestination(icon: const Icon(Icons.shield_outlined), selectedIcon: const Icon(Icons.shield), label: tr('النادي')),
+                ],
           ),
         );
       },
