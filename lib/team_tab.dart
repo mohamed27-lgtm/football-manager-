@@ -1,3 +1,4 @@
+import 'perk_actions.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'i18n.dart';
 import 'game_state.dart';
@@ -44,13 +45,18 @@ class TeamTab extends StatelessWidget {
             _big('التكتيك', Icons.account_tree_outlined, false, () => _go(context, TacticsScreen(gs: gs))),
           ]),
         ),
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: TextButton.icon(
-            onPressed: () => _go(context, Scaffold(appBar: gameBar(context, gs, 'العقود'), body: ContractsView(gs: gs))),
-            icon: const Icon(Icons.description_outlined, size: 18),
-            label: const Text('العقود'),
-          ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(children: [
+            if (!gs.fired && !gs.seasonOver) perkChip(Icons.assignment_rounded, const Color(0xFFF5A524), 'خطة ذكية للمباراة', CoinPerks.costPlan, () => perkPlan(context, gs)),
+            if (gs.user.squad.any((p) => !p.onLoan && p.contract <= 1)) perkChip(Icons.description_rounded, const Color(0xFF7C5CD6), 'تجديد جماعي', CoinPerks.costBulk, () => perkBulk(context, gs)),
+            TextButton.icon(
+              onPressed: () => _go(context, Scaffold(appBar: gameBar(context, gs, 'العقود'), body: ContractsView(gs: gs))),
+              icon: const Icon(Icons.description_outlined, size: 18),
+              label: const Text('العقود'),
+            ),
+          ]),
         ),
         Expanded(child: SquadTab(gs: gs)),
       ]);

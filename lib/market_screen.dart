@@ -1,3 +1,4 @@
+import 'perk_actions.dart';
 import 'dart:math' show min;
 import 'package:flutter/material.dart' hide Text;
 import 'calendar.dart';
@@ -117,6 +118,14 @@ class _TransfersTabState extends State<TransfersTab> {
                 icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
                 label: const Text('إنشاء لاعب'),
               ),
+            ]),
+          ),
+          Container(
+            color: kCard,
+            height: 44,
+            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 10), children: [
+              perkChip(Icons.person_search_rounded, const Color(0xFF14B8C4), 'مساعد السوق', CoinPerks.costAssistant, () => perkMarket(context, gs)),
+              perkChip(Icons.public_rounded, kGold, gs.scoutNetActive ? 'شبكة الكشافة (مفعّلة)' : 'شبكة كشافة عالمية', CoinPerks.costNetwork, () => perkRes(context, gs.scoutNetwork(), ok: 'فُعّلت الشبكة لهذا الموسم'), done: gs.scoutNetActive),
             ]),
           ),
           Container(

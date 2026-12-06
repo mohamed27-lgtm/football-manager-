@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 import 'ads.dart';
+import 'perk_actions.dart';
 import 'data.dart' show subAr;
 import 'game_state.dart';
 import 'i18n.dart';
@@ -110,97 +111,9 @@ class _PerksScreenState extends State<PerksScreen> {
         ),
       );
 
-  void _market() {
-    final (err, picks) = gs.marketAssistant();
-    if (err != null) {
-      _res(err);
-      return;
-    }
-    setState(() {});
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: kCard,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(14, 0, 14, 18), children: [
-          Text('أفضل ${picks.length} صفقات لك الآن', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-          const SizedBox(height: 8),
-          for (final k in picks)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: PlayerAvatar(k.p),
-              title: Text('${k.p.name} • ${k.p.overall}', style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text('${dposAr2(k.p)} • ${k.p.age} سنة\n${k.why.take(3).join(' • ')}', style: const TextStyle(fontSize: 12, height: 1.4)),
-              isThreeLine: true,
-              trailing: const Icon(Icons.chevron_left),
-              onTap: () {
-                Navigator.pop(ctx);
-                showNegotiation(context, gs, k.p);
-              },
-            ),
-        ]),
-      ),
-    );
-  }
-
-  void _plan() {
-    final (err, lines) = gs.matchPlan();
-    if (err != null) {
-      _res(err);
-      return;
-    }
-    setState(() {});
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('خطة المباراة جاهزة'),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final l in lines) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('• $l', style: const TextStyle(height: 1.4))),
-          const SizedBox(height: 4),
-          Text('يمكنك تعديل التشكيلة والتكتيك من صفحة الفريق قبل المباراة.', style: const TextStyle(color: kMuted, fontSize: 12)),
-        ]),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text('حسناً'))],
-      ),
-    );
-  }
-
-  void _bulk() {
-    final plan = gs.planBulkRenewal();
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('تجديد العقود الجماعي'),
-        content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (plan.lines.isEmpty) Text('لا يوجد تجديد مقترح الآن'),
-            for (final l in plan.lines)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text('• ${l.p.name}: ${(l.wage * 1000).round()}K أسبوعياً لـ${l.years} ${l.years == 1 ? 'سنة' : 'سنوات'}'),
-              ),
-            if (plan.lines.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text('إجمالي تكلفة التوقيع والعمولات ${money(plan.cost)} • زيادة الرواتب ${(plan.wageDelta * 1000).round()}K أسبوعياً', style: const TextStyle(color: kMuted, fontSize: 12)),
-            ],
-            for (final n in plan.notes) Padding(padding: const EdgeInsets.only(top: 6), child: Text('⚠️ $n', style: const TextStyle(fontSize: 12, color: Color(0xFFF5A524)))),
-          ]),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text('إلغاء')),
-          if (plan.lines.isNotEmpty)
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                final (err, n) = gs.executeBulkRenewal(plan);
-                _res(err, ok: 'جُدّدت عقود $n لاعبين');
-              },
-              child: Text('تنفيذ (${CoinPerks.costBulk} كوينز)'),
-            ),
-        ],
-      ),
-    );
-  }
+  void _market() => perkMarket(context, gs, () => setState(() {}));
+  void _plan() => perkPlan(context, gs, () => setState(() {}));
+  void _bulk() => perkBulk(context, gs, () => setState(() {}));
 
   @override
   Widget build(BuildContext context) {

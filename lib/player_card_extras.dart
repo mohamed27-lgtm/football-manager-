@@ -1,3 +1,4 @@
+import 'perk_actions.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'attributes.dart';
 import 'game_state.dart';
@@ -187,6 +188,13 @@ class ReadinessCard extends StatelessWidget {
         _chip('المعنويات', '${p.morale.round()}%', lvl(p.morale)),
         _chip('الفورمة', p.formAvg == 0 ? '—' : p.formAvg.toStringAsFixed(1), p.formTrend > 0 ? _kGreen : (p.formTrend < 0 ? _kRed : _kAmber)),
       ]),
+      if (p.injuredWeeks >= 2 && gs.user.squad.contains(p)) ...[
+        const SizedBox(height: 10),
+        Row(children: [
+          perkChip(Icons.healing_rounded, const Color(0xFFF0802D), 'تأهيل مكثف', CoinPerks.costRehab, () => perkRes(context, gs.intensiveRehab(p), ok: 'بدأ برنامج التأهيل'), done: gs.rehabDone(p)),
+          if (gs.rehabDone(p)) Text('خضع للتأهيل', style: const TextStyle(color: kMuted, fontSize: 12)),
+        ]),
+      ],
       if (why.isNotEmpty) ...[
         const SizedBox(height: 10),
         Text('أسباب محتملة لمعنوياته', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
