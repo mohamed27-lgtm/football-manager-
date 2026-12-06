@@ -238,7 +238,10 @@ class CallupScreen extends StatelessWidget {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(e.$1.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                              Row(children: [
+                                Flexible(child: Text(e.$1.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+                                if (e.$1.filler) Container(margin: const EdgeInsetsDirectional.only(start: 6), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1), decoration: BoxDecoration(color: const Color(0x22F5A524), borderRadius: BorderRadius.circular(8)), child: const Text('موهبة محلية', style: TextStyle(fontSize: 10.5, color: Color(0xFFB97A00), fontWeight: FontWeight.w800))),
+                              ]),
                               Text('${e.$1.pos.short} • ${e.$1.age} سنة • ${e.$2.name}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 11.5)),
                               if (hard != null) Text('⛔ $hard', style: const TextStyle(color: Color(0xFFE5533D), fontSize: 11.5, fontWeight: FontWeight.w800)),
                               if (soft != null) Text('⚠️ في الودية: $soft', style: const TextStyle(color: Color(0xFFF5A524), fontSize: 11.5, fontWeight: FontWeight.w800)),

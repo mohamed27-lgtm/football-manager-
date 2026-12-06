@@ -3538,4 +3538,5 @@ const Map<String, String> kTrPt = {
   'متوسط {}': 'Média {}',
   'تصنيف فيفا • المركز {}': 'Ranking FIFA • #{}',
   '{} • بعد {} يوماً': '{} • em {} dias',
+  'موهبة محلية': 'Talento local',
 };

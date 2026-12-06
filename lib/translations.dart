@@ -3539,4 +3539,5 @@ const Map<String, List<String>> kTr = {
   'متوسط {}': ['Average {}', 'Moyenne {}', 'Media {}'],
   'تصنيف فيفا • المركز {}': ['FIFA ranking • #{}', 'Classement FIFA • n°{}', 'Ranking FIFA • n.º {}'],
   '{} • بعد {} يوماً': ['{} • in {} days', '{} • dans {} jours', '{} • en {} días'],
+  'موهبة محلية': ['Local talent', 'Talent local', 'Talento local'],
 };

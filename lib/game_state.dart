@@ -4969,7 +4969,24 @@ class GameState extends ChangeNotifier {
   }
 
   /// نهاية الموسم: أبطال الاتحادات القارية + نافذة المنتخبات + البطولات الكبرى
+  /// دفعة المواهب السنوية في أندية المحرك: يُرقّى شاب من الحشو إلى موهبة حقيقية قابلة للاستدعاء والتجنيس
+  void _youthProspects() {
+    for (final t in [...teams, ...upper]) {
+      if (t == user || rng.nextDouble() > 0.3) continue;
+      final c = t.squad.where((p) => p.filler && p.age <= 19 && p.overall >= 56).toList();
+      if (c.isEmpty) continue;
+      final p = c[rng.nextInt(c.length)];
+      p
+        ..filler = false
+        ..potential = (p.overall + 10 + rng.nextInt(16)).clamp(62, 90).toInt()
+        ..contract = 3
+        ..club = t.name;
+    }
+    _natIdx = null;
+  }
+
   void _worldSeasonEnd() {
+    _youthProspects();
     if (!realWorld) return;
     final cf = confedOf(country);
     final cc = continental?.champion;

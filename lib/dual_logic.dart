@@ -62,7 +62,8 @@ extension DualLogic on GameState {
     if (n == null || p.swNat != null) return false;
     final l = natPlayers(n);
     final idx = l.indexWhere((e) => e.$1 == p);
-    return idx >= 0 && idx < 23 && p.age >= 22;
+    // من لعب فعلياً مع منتخب بلاده لا يغيّر اتحاده: الأساسيون، ثم من بلغ 24 وهو ضمن أفضل 35
+    return idx >= 0 && ((idx < 23 && p.age >= 22) || (idx < 35 && p.age >= 24));
   }
 
   /// لاعبون يمكن إقناعهم بتمثيل [nation]: مزدوجو الجنسية الذين لم يلتزموا بمنتخب آخر

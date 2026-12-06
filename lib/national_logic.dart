@@ -26,7 +26,9 @@ extension NationalLogic on GameState {
 
   /// أفضل تشكيلة 4-3-3 + مقاعد: حارسان و8 مدافعين... حتى 23 لاعباً
   List<Player> natBestCall(String nation, {int size = 23, bool friendly = false, Set<int> skip = const {}}) {
-    final all = natPlayers(nation).where((e) => natCallBlock(e.$1, friendly: friendly) == null && !skip.contains(e.$1.id)).map((e) => e.$1).toList();
+    // اللاعبون المحترفون المعروفون أولاً، ولا تُكمَّل القائمة بالمواهب المحلية المولَّدة إلا عند النقص
+    final all = natPlayers(nation).where((e) => natCallBlock(e.$1, friendly: friendly) == null && !skip.contains(e.$1.id)).map((e) => e.$1).toList()
+      ..sort((a, b) => a.filler == b.filler ? 0 : (a.filler ? 1 : -1));
     final out = <Player>[];
     void take(Pos p, int n) => out.addAll(all.where((x) => x.pos == p && !out.contains(x)).take(n));
     take(Pos.gk, 3);
