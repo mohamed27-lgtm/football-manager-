@@ -5,6 +5,7 @@ import 'game_state.dart';
 import 'i18n.dart';
 import 'lineup_pages.dart';
 import 'match_pages.dart' show whiteBtn;
+import 'match_screen.dart' show playNatMatch;
 import 'national_team_screen.dart';
 import 'dual_screen.dart';
 import 'ranking_screen.dart';
@@ -111,6 +112,31 @@ class NationalDashboard extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 12),
+      if (gs.natLiveFix.isNotEmpty && gs.natLiveCur == null) ...[
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(16), border: Border.all(color: kPrimary, width: 1.6)),
+          child: Column(children: [
+            Row(children: [
+              const Icon(Icons.sports_soccer_rounded, color: kPrimary),
+              const SizedBox(width: 10),
+              const Expanded(child: Text('مباراة دولية جاهزة', style: TextStyle(fontWeight: FontWeight.w900))),
+              Text(gs.natLiveFr ? 'ودية' : gs.natQualLabel(n), style: const TextStyle(color: kMuted, fontSize: 12)),
+            ]),
+            const SizedBox(height: 10),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              NatCrest(gs.natLiveFix.first.$1, size: 34),
+              const SizedBox(width: 8),
+              Flexible(child: Text('${gs.natLiveFix.first.$1}  ×  ${gs.natLiveFix.first.$2}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+              const SizedBox(width: 8),
+              NatCrest(gs.natLiveFix.first.$2, size: 34),
+            ]),
+            const SizedBox(height: 10),
+            GradientButton(label: gs.natLiveFix.length > 1 ? 'العب المباراة (${gs.natLiveFix.length} متبقية)' : 'العب المباراة', icon: Icons.play_arrow_rounded, onPressed: () => playNatMatch(context, gs)),
+          ]),
+        ),
+        const SizedBox(height: 12),
+      ],
       Row(children: [
         Expanded(child: GradientButton(label: gs.seasonOver ? 'ابدأ موسماً جديداً' : 'متابعة الأسبوع', icon: Icons.play_arrow_rounded, onPressed: gs.seasonOver ? gs.startNewSeason : gs.spectateRound)),
       ]),

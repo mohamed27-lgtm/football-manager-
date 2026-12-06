@@ -3543,4 +3543,7 @@ const Map<String, String> kTrPt = {
   'البطولات': 'Torneios',
   'الودّيات': 'Amistosos',
   'تاريخ المنتخب': 'Histórico da seleção',
+  'مباراة دولية جاهزة': 'Jogo internacional pronto',
+  'العب المباراة ({} متبقية)': 'Jogar partida ({} restantes)',
+  'مباراة ودية': 'Jogo amistoso',
 };

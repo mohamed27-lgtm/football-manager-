@@ -3544,4 +3544,7 @@ const Map<String, List<String>> kTr = {
   'البطولات': ['Tournaments', 'Tournois', 'Torneos'],
   'الودّيات': ['Friendlies', 'Amicaux', 'Amistosos'],
   'تاريخ المنتخب': ['National team history', 'Historique de la sélection', 'Historial de la selección'],
+  'مباراة دولية جاهزة': ['International match ready', 'Match international prêt', 'Partido internacional listo'],
+  'العب المباراة ({} متبقية)': ['Play match ({} left)', 'Jouer le match ({} restants)', 'Jugar partido (quedan {})'],
+  'مباراة ودية': ['Friendly match', 'Match amical', 'Partido amistoso'],
 };

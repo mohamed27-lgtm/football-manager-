@@ -215,6 +215,13 @@ class GameState extends ChangeNotifier {
   String? natJob; // المنتخب الذي تدرّبه بجانب ناديك
   List<int> natCall = [];
   int natFriendlyWeek = -1;
+  // مباريات المنتخب المباشرة: نافذة معلّقة بانتظار أن تلعبها، ومباراتك الجارية، ونتائج ما لُعب منها
+  int natLiveWin = -1;
+  final List<(String, String, bool)> natLiveFix = [];
+  (String, String, bool)? natLiveCur;
+  bool natLiveFr = false;
+  final Map<String, (int, int)> natLiveRes = {};
+  Map<Player, List<num>>? natLiveBackup;
   final List<List<dynamic>> natJobLog = []; // [موسم، خصم، لنا، علينا، 0 رسمية/1 ودية، 1 أرض/0 خارج]
   final Map<int, Map<String, Team>> wTeams = {}; // فرق الدوريات العالمية (مؤقتة، تُبنى عند الحاجة)
   List<WorldPlayer>? wpCache; // ذاكرة مؤقتة لترتيب لاعبي العالم (لا تُحفظ)
@@ -4068,6 +4075,10 @@ class GameState extends ChangeNotifier {
 
   /// زر «متابعة» بعد المباراة: دوري أو كأس
   void finishCurrent() {
+    if (natLiveCur != null) {
+      finishNatLive();
+      return;
+    }
     final c = activeCup;
     if (c == null) {
       finishMatchday();

@@ -7,6 +7,7 @@ import 'engine.dart';
 import 'game_state.dart';
 import 'models.dart';
 import 'settings.dart';
+import 'nat_crests.dart';
 import 'match_lineups.dart';
 import 'pitch_view.dart';
 import 'tactics.dart';
@@ -232,13 +233,13 @@ class _MatchScreenState extends State<MatchScreen> {
     final s = sim;
     final gs = widget.gs;
     final venue = s.home.team.venue ?? 'ملعب ${s.home.team.name}';
-    final att = s.home.team == gs.user ? gs.attendance : gs.attendanceOf(s.home.team, s.away.team);
+    final att = s.home.team == gs.user ? gs.attendance : (gs.natLiveCur != null ? 20000 + (s.home.team.id % 40) * 1000 : gs.attendanceOf(s.home.team, s.away.team));
     final goals = s.events.where((e) => e.type == 'goal').toList();
     String gtxt(MatchEvent e) => "${e.text.replaceAll('⚽ ', '').replaceAll('هدف! ', '')} ${e.minute}'";
     Widget team(Team t, {required bool first}) => Expanded(
           child: Row(textDirection: first ? TextDirection.rtl : TextDirection.ltr, children: [
             const SizedBox(width: 8),
-            teamBadge(t, size: 34),
+            gs.natLiveCur != null ? NatCrest(t.name, size: 34) : teamBadge(t, size: 34),
             const SizedBox(width: 6),
             Expanded(
               child: Text(t.name,
@@ -716,7 +717,12 @@ class _MatchScreenState extends State<MatchScreen> {
     final s = sim;
     if (s.finished) {
       final cup = widget.gs.activeCup;
-      final lm = LastMatch.fromSim(s, comp: cup?.name ?? widget.gs.leagueName, round: widget.gs.week + 1, label: cup?.roundName ?? 'الجولة ${widget.gs.week + 1}', userHome: s.home.team == widget.gs.user);
+      final nl = widget.gs.natLiveCur;
+      final lm = LastMatch.fromSim(s,
+          comp: nl != null ? (nl.$3 ? widget.gs.natQualLabel(widget.gs.natJob!) : 'مباراة ودية') : (cup?.name ?? widget.gs.leagueName),
+          round: widget.gs.week + 1,
+          label: nl != null ? 'منتخب ${widget.gs.natJob}' : (cup?.roundName ?? 'الجولة ${widget.gs.week + 1}'),
+          userHome: s.home.isUser);
       return PopScope(
         canPop: false,
         child: MatchSummaryScreen(
@@ -821,5 +827,11 @@ Future<void> playMatch(BuildContext context, GameState gs) async {
   } else {
     gs.startMatch();
   }
+  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MatchScreen(gs: gs)));
+}
+
+/// مباراة المنتخب المباشرة بنفس شاشة مباراة النادي
+Future<void> playNatMatch(BuildContext context, GameState gs) async {
+  if (!gs.natBeginLive()) return;
   await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MatchScreen(gs: gs)));
 }

@@ -103,6 +103,24 @@ extension IntlLogic on GameState {
     final end = GameCalendar.weekStart(season, week.clamp(0, 60).toInt()).add(const Duration(days: 7));
     for (var w = 0; w < 4; w++) {
       if (!nat.winDone.contains(w) && intlWindowDate(season, w).isBefore(end)) {
+        if (natLiveWin == w) {
+          // لم تلعب مباراة المنتخب خلال الأسبوع: تُحاكى آلياً ويستمر الموسم
+          natLiveWin = -1;
+          natLiveFix.clear();
+          this._playIntl(w);
+          continue;
+        }
+        if (natJob != null && natLiveCur == null) {
+          final fx = natWindowFixtures(w);
+          if (fx.isNotEmpty) {
+            natLiveWin = w;
+            natLiveFix
+              ..clear()
+              ..addAll(fx);
+            news.insert(0, '🌍 نافذة دولية: مباراة منتخبك جاهزة — العبها قبل نهاية الأسبوع');
+            continue;
+          }
+        }
         this._playIntl(w);
       }
     }

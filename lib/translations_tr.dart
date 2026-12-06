@@ -3543,4 +3543,7 @@ const Map<String, String> kTrTr = {
   'البطولات': 'Turnuvalar',
   'الودّيات': 'Hazırlık maçları',
   'تاريخ المنتخب': 'Milli takım geçmişi',
+  'مباراة دولية جاهزة': 'Milli maç hazır',
+  'العب المباراة ({} متبقية)': 'Maçı oyna ({} kaldı)',
+  'مباراة ودية': 'Hazırlık maçı',
 };

@@ -180,6 +180,8 @@ extension NationalLogic on GameState {
     if (natJob == null) return;
     news.insert(0, '👋 غادرت تدريب منتخب $natJob');
     natJob = null;
+    natLiveFix.clear();
+    natLiveFr = false;
     natCall = [];
     jobsGen = false; // تُولَّد عروض الأندية عند فتح صفحة العروض
     notifyListeners();
@@ -215,13 +217,12 @@ extension NationalLogic on GameState {
       return 'المباريات الودية تُلعب في نوافذ الفيفا فقط${w == null ? '' : ' — القادمة: ${GameCalendar.fmtShort(windowDate(w))} (${NatState.winNames[w]})'}';
     }
     if (natFriendlyDone) return 'لُعبت مباراة ودية في هذه النافذة — انتظر النافذة القادمة';
-    final r = _natJobMatch(job, opp, false);
-    if (r == null) return 'تعذّر إجراء المباراة';
-    nat.apply(job, opp, r.$1, r.$2, 10, fifa: 1.0);
-    nat.log.add([season, 9, job, opp, r.$1, r.$2, 1]);
-    natFriendlyWeek = week;
+    if (natLiveCur != null || natLiveFix.isNotEmpty) return 'لديك مباراة دولية جاهزة — العبها أولاً';
+    natLiveFix
+      ..clear()
+      ..add((job, opp, false));
+    natLiveFr = true;
     notifyListeners();
-    unawaited(save());
     return null;
   }
 
@@ -272,6 +273,8 @@ extension NationalLogic on GameState {
   (int, int)? _natJobMatch(String a, String b, bool qual) {
     final job = natJob;
     if (job == null || (a != job && b != job)) return null;
+    final live = natLiveRes.remove('$a|$b');
+    if (live != null) return live;
     // انسحابات اللحظة الأخيرة: إصابة في التدريب أو ظرف طارئ، فيُستبدل اللاعب بالأفضل المتاح
     final out = <Player>[];
     for (final p in natCalledFor(!qual)) {
@@ -309,5 +312,110 @@ extension NationalLogic on GameState {
         p.suspendedMatches = v[6].toInt();
       });
     }
+  }
+
+  // ───────── مباراة المنتخب المباشرة (نفس شاشة مباراة النادي) ─────────
+
+  /// مباريات منتخبك الرسمية في نافذة تصفيات (جولتان)
+  List<(String, String, bool)> natWindowFixtures(int wid) {
+    final job = natJob;
+    if (job == null || wid > 2) return const [];
+    ensureNat();
+    if (nat.qg.isEmpty || nat.qSeason != season) nat.drawQualifiers(rng, season);
+    final out = <(String, String, bool)>[];
+    for (var k = 0; k < 2 && nat.qRound + k < NatState.qRounds; k++) {
+      for (final groups in nat.qg.values) {
+        for (final g in groups) {
+          if (!g.contains(job)) continue;
+          for (final m in NatState.groupRound(g, nat.qRound + k)) {
+            if (m.$1 == job || m.$2 == job) out.add((m.$1, m.$2, true));
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  /// يجهّز أول مباراة معلّقة بالمحرك الكامل (تشكيلتك المستدعاة) ويضعها في شاشة المباراة
+  bool natBeginLive() {
+    final job = natJob;
+    if (job == null || natLiveFix.isEmpty || natLiveCur != null) return false;
+    final f = natLiveFix.first;
+    if (f.$1 != job && f.$2 != job) {
+      natLiveFix.clear();
+      natLiveFr = false;
+      natLiveWin = -1;
+      return false;
+    }
+    final qual = f.$3;
+    final out = <Player>[];
+    for (final p in natCalledFor(!qual)) {
+      if (rng.nextDouble() < 0.025 + (p.fitness < 70 ? 0.03 : 0)) out.add(p);
+    }
+    if (out.isNotEmpty) {
+      news.insert(0, '⚠️ انسحب من قائمة منتخب $job قبل المباراة: ${out.take(3).map((p) => p.name).join('، ')}');
+    }
+    final mine = _natTeam(job, call: natCalledFor(!qual, skip: {for (final p in out) p.id}));
+    final opp = _natTeam(f.$1 == job ? f.$2 : f.$1);
+    natLiveBackup = {
+      for (final p in [...mine.squad, ...opp.squad]) p: [p.apps, p.goals, p.assists, p.rated, p.ratingSum, p.yellows, p.suspendedMatches],
+    };
+    final home = f.$1 == job ? mine : opp, away = f.$1 == job ? opp : mine;
+    natLiveCur = f;
+    sim = _newSim(home, away, 'nat', userHome: f.$1 == job, userAway: f.$2 == job);
+    notifyListeners();
+    return true;
+  }
+
+  void _natRestore() {
+    natLiveBackup?.forEach((p, v) {
+      p.apps = v[0].toInt();
+      p.goals = v[1].toInt();
+      p.assists = v[2].toInt();
+      p.rated = v[3].toInt();
+      p.ratingSum = v[4].toDouble();
+      p.yellows = v[5].toInt();
+      p.suspendedMatches = v[6].toInt();
+    });
+    natLiveBackup = null;
+  }
+
+  /// نهاية مباراة المنتخب المباشرة: تُسجَّل النتيجة، وعند انتهاء مباريات النافذة تُكمَل بقية المنتخبات
+  void finishNatLive() {
+    final f = natLiveCur, s = sim, job = natJob;
+    natLiveCur = null;
+    sim = null;
+    if (f == null || s == null || job == null) {
+      _natRestore();
+      notifyListeners();
+      return;
+    }
+    s.simulateAll();
+    _natRestore();
+    final a = f.$1, b = f.$2, qual = f.$3;
+    final hg = s.home.goals, ag = s.away.goals;
+    final gf = a == job ? hg : ag, ga = a == job ? ag : hg;
+    final label = qual ? natQualLabel(job) : 'ودية';
+    natJobLog.insert(0, [season, a == job ? b : a, gf, ga, qual ? 0 : 1, a == job ? 1 : 0, label]);
+    if (natJobLog.length > 60) natJobLog.removeLast();
+    news.insert(0, '🏅 منتخب $job: $gf-$ga أمام ${a == job ? b : a} ($label)');
+    if (natLiveFr) {
+      natLiveFr = false;
+      natLiveFix.clear();
+      nat.apply(a, b, hg, ag, 10, fifa: 1.0);
+      nat.log.add([season, 9, a, b, hg, ag, 1]);
+      natFriendlyWeek = week;
+    } else {
+      natLiveRes['$a|$b'] = (hg, ag);
+      if (natLiveFix.isNotEmpty) natLiveFix.removeAt(0);
+      if (natLiveFix.isEmpty) {
+        final w = natLiveWin;
+        natLiveWin = -1;
+        if (w >= 0) this._playIntl(w);
+        natLiveRes.clear();
+      }
+    }
+    unawaited(save());
+    notifyListeners();
   }
 }

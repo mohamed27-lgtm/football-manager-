@@ -1,3 +1,4 @@
+import 'match_screen.dart' show playNatMatch;
 import 'package:flutter/material.dart' hide Text;
 import 'i18n.dart';
 import 'flags.dart';
@@ -134,8 +135,11 @@ class NationScreen extends StatelessWidget {
                       opacity: gs.natFriendlyWindow != null && !gs.natFriendlyDone ? 1 : 0.45,
                       child: blueBtn('العب', () {
                       final err = gs.natFriendly(nation);
-                      final l = gs.natJobLog.isEmpty ? null : gs.natJobLog.first;
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'انتهت المباراة: ${l![2]}-${l[3]} أمام $nation')));
+                      if (err != null) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+                      } else {
+                        playNatMatch(context, gs);
+                      }
                     })),
                   ),
                 ]))
