@@ -435,6 +435,12 @@ void main() {
     }
     expect(gs.natFriendlyWindow != null, true, reason: 'توجد نافذة ودية في الموسم');
     expect(gs.natFriendly(opp), null);
+    expect(gs.natBeginLive(), true, reason: 'الودية تُلعب مباشرة بنفس شاشة المباراة');
+    expect(gs.sim != null && gs.sim!.home.isUser, true);
+    gs.sim!.step();
+    gs.finishCurrent();
+    expect(gs.sim, null);
+    expect(gs.natLiveCur, null);
     expect(gs.natFriendly(opp) != null, true, reason: 'ودية واحدة بالأسبوع');
     expect(gs.natJobLog.isNotEmpty, true);
     // ignore: avoid_print
